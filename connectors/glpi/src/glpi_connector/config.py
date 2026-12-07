@@ -51,6 +51,10 @@ if RESPONSE_MODE != "suggested":
 
 POLL_INTERVAL_SECONDS = int(os.getenv("POLL_INTERVAL_SECONDS", "60"))
 
+# Clé exigée (en-tête X-Admin-Key) sur /admin/* (audit sécurité 2026-12-05). Absente =
+# routes admin FERMÉES (403) : on ne laisse jamais ces routes ouvertes par défaut.
+GATEWAY_ADMIN_KEY = os.getenv("GATEWAY_ADMIN_KEY", "").strip()
+
 # Mention AI Act (art. 50) apposée à la suggestion, jointe au texte que l'agent relaie au
 # client (cf. poller._compose_followup). Source unique de vérité = rag_core.prompt, pour
 # ne pas dupliquer ce texte entre les deux packages. Vide = aucune (override par le client

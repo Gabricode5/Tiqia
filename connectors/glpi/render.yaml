@@ -32,6 +32,8 @@ services:
         sync: false
       - key: DRY_RUN
         value: "true"                 # dev : on n'écrit rien dans GLPI
+      - key: GATEWAY_ADMIN_KEY        # en-tête X-Admin-Key sur /admin/* (audit 2026-12-05)
+        generateValue: true
 
   - type: worker
     name: glpi-connector-worker

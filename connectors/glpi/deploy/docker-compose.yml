@@ -34,7 +34,9 @@ services:
       RAG_DATABASE_URL: postgresql://${POSTGRES_USER:-glpi_gateway}:${POSTGRES_PASSWORD}@pgvector:5432/${POSTGRES_DB:-glpi_gateway}
       CONNECTOR_DATABASE_URL: postgresql://${POSTGRES_USER:-glpi_gateway}:${POSTGRES_PASSWORD}@pgvector:5432/${POSTGRES_DB:-glpi_gateway}
     ports:
-      - "8000:8000"
+      # 127.0.0.1 uniquement (audit sécurité 2026-12-05) : l'API de contrôle n'est joignable
+      # que depuis le serveur lui-même, pas depuis tout le réseau du client.
+      - "127.0.0.1:8000:8000"
     extra_hosts:
       # GLPI tourne HORS de ce compose, sur l'hôte (ex: localhost:8080). Depuis un
       # conteneur, "localhost" ne pointe pas vers l'hôte -- host.docker.internal si.

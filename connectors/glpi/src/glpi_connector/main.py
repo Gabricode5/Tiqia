@@ -1,13 +1,14 @@
 """API du connecteur (health check Render + admin).
 
   GET  /health        -> état + dry_run (exempté de tout, pour le health check)
-  GET  /admin/status  -> compteurs processed_tickets
-  POST /admin/poll     -> déclenche UN passage run_once (respecte DRY_RUN)
+  GET  /admin/status  -> compteurs processed_tickets          (en-tête X-Admin-Key requis)
+  POST /admin/poll     -> déclenche UN passage run_once (respecte DRY_RUN, X-Admin-Key requis)
 """
+import hmac
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Header, HTTPException
 from sqlalchemy.orm import Session
 
 from glpi_connector import config, store
@@ -42,12 +43,20 @@ def health() -> dict:
     }
 
 
-@app.get("/admin/status")
+def require_admin_key(x_admin_key: str | None = Header(default=None)) -> None:
+    """Garde des routes /admin/* (audit sécurité 2026-12-05) : elles étaient ouvertes à
+    tout le réseau du client. Sans GATEWAY_ADMIN_KEY configurée, elles restent fermées."""
+    expected = config.GATEWAY_ADMIN_KEY
+    if not expected or not x_admin_key or not hmac.compare_digest(x_admin_key.encode(), expected.encode()):
+        raise HTTPException(status_code=403, detail="Clé d'administration invalide ou absente (en-tête X-Admin-Key).")
+
+
+@app.get("/admin/status", dependencies=[Depends(require_admin_key)])
 def admin_status(db: Session = Depends(get_session)) -> dict:
     return {"dry_run": config.DRY_RUN, "processed": store.counts_by_status(db)}
 
 
-@app.post("/admin/poll")
+@app.post("/admin/poll", dependencies=[Depends(require_admin_key)])
 def admin_poll(db: Session = Depends(get_session)) -> dict:
     client = GlpiClient()
     with client:

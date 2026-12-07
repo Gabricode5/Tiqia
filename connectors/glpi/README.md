@@ -24,7 +24,7 @@ aucune ligne de RAG — retrieval, reranking, prompt à deux couches, LLM : tout
 | `store.py` + `models.py` | table `processed_tickets` : `is_processed` (garde avant traitement) + `record`. État en base → **aucun retraitement après redémarrage du worker**. |
 | `poller.py` | `run_once(db, client, *, dry_run, answer_fn)` : liste tickets → skip déjà traités → suggestion → **DRY_RUN : log seul** / réel : `add_followup` → `record`. |
 | `worker.py` | `python -m glpi_connector.worker` : session GLPI + boucle `run_once` toutes `POLL_INTERVAL_SECONDS`. |
-| `main.py` | FastAPI : `GET /health`, `GET /admin/status`, `POST /admin/poll`. |
+| `main.py` | FastAPI : `GET /health` (public), `GET /admin/status`, `POST /admin/poll` (en-tête `X-Admin-Key` = `GATEWAY_ADMIN_KEY` ; sans cette variable, routes admin fermées). |
 
 ## DRY_RUN (strict)
 

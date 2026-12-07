@@ -10,7 +10,7 @@ cp .env.example .env
 ```
 
 Remplir dans `.env` : `GLPI_URL`, `GLPI_APP_TOKEN`, `GLPI_USER_TOKEN`,
-`MISTRAL_API_KEY`, `POSTGRES_PASSWORD`. `DRY_RUN=true` par défaut — aucune écriture
+`MISTRAL_API_KEY`, `POSTGRES_PASSWORD`, `GATEWAY_ADMIN_KEY` (`openssl rand -hex 32`). `DRY_RUN=true` par défaut — aucune écriture
 dans GLPI tant que tu ne le repasses pas à `false`.
 
 ## 2. Base de connaissances
@@ -30,10 +30,13 @@ démarrage — rien à migrer à la main.
 ## Vérifier
 
 ```bash
+export GATEWAY_ADMIN_KEY=$(grep '^GATEWAY_ADMIN_KEY=' .env | cut -d= -f2)
 curl http://localhost:8000/health
-curl http://localhost:8000/admin/status
-curl -X POST http://localhost:8000/admin/poll   # un seul passage, respecte DRY_RUN
+curl -H "X-Admin-Key: $GATEWAY_ADMIN_KEY" http://localhost:8000/admin/status
+curl -X POST -H "X-Admin-Key: $GATEWAY_ADMIN_KEY" http://localhost:8000/admin/poll   # un seul passage, respecte DRY_RUN
 ```
+
+L'API n'écoute que sur `127.0.0.1` : lance ces commandes depuis le serveur lui-même.
 
 ## Dry-run → réel
 
