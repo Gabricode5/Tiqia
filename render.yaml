@@ -39,6 +39,12 @@ services:
         sync: false
       - key: VENDOR_KEY
         sync: false
+      # Audit sécurité 2026-12-05 : cookie de session jamais envoyé en HTTP non chiffré.
+      - key: COOKIE_SECURE
+        value: "true"
+      # Secret partagé avec le frontend pour relayer l'IP réelle du navigateur (rate limiting).
+      - key: INTERNAL_PROXY_SECRET
+        generateValue: true
 
   - type: web
     name: smartticket-frontend
@@ -50,3 +56,9 @@ services:
     envVars:
       - key: NEXT_PUBLIC_API_URL
         value: "https://smartticket-backend.onrender.com"
+      # Même valeur que le backend (lue au runtime par frontend/proxy.ts, pas au build).
+      - key: INTERNAL_PROXY_SECRET
+        fromService:
+          type: web
+          name: smartticket-backend
+          envVarKey: INTERNAL_PROXY_SECRET

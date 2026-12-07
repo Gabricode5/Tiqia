@@ -224,6 +224,9 @@ def provision(
 
     secret_key = generate_secret()
     vendor_key = generate_secret()
+    # Partagé backend <-> frontend : relais de l'IP réelle du navigateur pour le rate
+    # limiting (audit sécurité 2026-12-05, cf. backend/dependencies.py::get_client_ip).
+    internal_proxy_secret = generate_secret()
     admin_setup_token = generate_secret()  # jamais un mot de passe : cf. POST /v1/setup côté backend
 
     # Calculée systématiquement (pas seulement si brevo_api_key est posée) : même sans clé
@@ -306,6 +309,10 @@ def provision(
             # module) — transmise même si brevo_api_key est vide, pour rester cohérente avec
             # le défaut SMTP_FROM du backend si un jour SMTP_HOST générique est aussi câblé ici.
             "SMTP_FROM": sender_email,
+            # Audit sécurité 2026-12-05 : cookie de session jamais envoyé en HTTP non
+            # chiffré, et IP réelle du client relayée par le frontend (même secret).
+            "COOKIE_SECURE": "true",
+            "INTERNAL_PROXY_SECRET": internal_proxy_secret,
         }
 
         logger.info("Création du service backend '%s'...", backend_name)
@@ -352,6 +359,9 @@ def provision(
             # la landing marketing SmartTicket (nom, "Propulsé par Mistral"...) resterait
             # accessible au public du client — inacceptable pour la cible secteur régulé.
             "NEXT_PUBLIC_DEPLOYMENT_MODE": "instance",
+            # Lu au RUNTIME par frontend/proxy.ts (pas NEXT_PUBLIC_*, jamais exposé au
+            # navigateur) — même valeur que le backend.
+            "INTERNAL_PROXY_SECRET": internal_proxy_secret,
         }
 
         logger.info("Création du service frontend '%s'...", frontend_name)

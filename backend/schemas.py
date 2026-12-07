@@ -227,7 +227,9 @@ class SubscriptionStatusUpdateRequest(BaseModel):
 
 
 class AskRequest(BaseModel):
-    question: str = Field(..., description="Question envoyée au modèle Mistral AI")
+    # Borne haute (audit sécurité 2026-12-05) : sans elle, une seule requête pouvait envoyer
+    # des centaines de milliers de caractères à l'embedding ET à la génération Mistral.
+    question: str = Field(..., min_length=1, max_length=4000, description="Question envoyée au modèle Mistral AI (4000 caractères max)")
     session_id: int = Field(..., description="ID de la session de chat active")
     mode: str = Field("rag_llm", description="rag_llm = RAG + génération LLM (défaut) ; rag_only = contexte brut sans génération")
 

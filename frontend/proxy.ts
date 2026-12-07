@@ -2,9 +2,45 @@ import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { IS_MARKETING_SITE } from "@/lib/deploymentMode"
 
+// Relais de l'IP réelle du navigateur vers le backend (audit sécurité 2026-12-05).
+// Le proxy de Render AJOUTE l'IP de connexion à la fin de X-Forwarded-For sans effacer ce
+// que le navigateur a envoyé : seule l'entrée la plus à droite est fiable. Les appels
+// /api/* sont ensuite relayés au backend par ce serveur, que le backend voit comme
+// client : on lui passe donc l'IP du navigateur dans un en-tête dédié, signé par un secret
+// partagé (INTERNAL_PROXY_SECRET, même valeur des deux côtés). Cf. backend/dependencies.py
+// ::get_client_ip.
+export const CLIENT_IP_HEADER = "x-tiqia-client-ip"
+export const PROXY_SECRET_HEADER = "x-tiqia-proxy-secret"
+
+export function clientIpFromForwardedFor(value: string | null): string | null {
+    if (!value) return null
+    const hops = value.split(",").map((h) => h.trim()).filter(Boolean)
+    return hops.length ? hops[hops.length - 1] : null
+}
+
+function relayApiRequest(request: NextRequest) {
+    const headers = new Headers(request.headers)
+    // Jamais transmis tels quels : un navigateur pourrait les forger.
+    headers.delete(CLIENT_IP_HEADER)
+    headers.delete(PROXY_SECRET_HEADER)
+    const secret = process.env.INTERNAL_PROXY_SECRET
+    const clientIp = clientIpFromForwardedFor(request.headers.get("x-forwarded-for"))
+    if (secret && clientIp) {
+        headers.set(CLIENT_IP_HEADER, clientIp)
+        headers.set(PROXY_SECRET_HEADER, secret)
+    }
+    return NextResponse.next({ request: { headers } })
+}
+
 export function proxy(request: NextRequest) {
     const authToken = request.cookies.get("auth_token")?.value
     const pathname = request.nextUrl.pathname
+
+    // Appels API relayés au backend : aucune redirection ici (le backend gère l'auth),
+    // seulement le relais de l'IP. Traité avant toute logique de pages.
+    if (pathname.startsWith("/api/")) {
+        return relayApiRequest(request)
+    }
 
     // Séparation site vitrine / instance client (2026-08-15) : en mode instance, la racine
     // ne doit JAMAIS servir la landing marketing SmartTicket ("Essayer gratuitement",
@@ -51,6 +87,7 @@ export function proxy(request: NextRequest) {
 
 export const config = {
     matcher: [
-        "/((?!api|_next/static|_next/image|favicon.ico).*)",
+        // /api inclus (relais de l'IP réelle vers le backend, cf. relayApiRequest).
+        "/((?!_next/static|_next/image|favicon.ico).*)",
     ],
 }
