@@ -96,7 +96,7 @@ def run_once(
         stats.seen += 1
         tid = ticket["id"]
 
-        if store.is_processed(db, tid):
+        if store.is_processed(db, tid, retry_dry_run=not dry_run):
             stats.already_processed += 1
             continue
 

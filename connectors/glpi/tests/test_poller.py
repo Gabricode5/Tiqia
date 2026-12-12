@@ -79,6 +79,20 @@ def test_restart_after_dry_run_does_not_reprocess(db, new_db_session):
         fresh.close()
 
 
+def test_leaving_dry_run_answers_tickets_only_simulated(db):
+    # Mode à blanc puis passage en mode réel : les tickets simulés n'ont rien reçu dans GLPI,
+    # ils doivent recevoir leur suggestion (une seule fois).
+    run_once(db, SpyGlpiClient(TICKETS, raise_on_write=True), dry_run=True, answer_fn=_answer, statuses=[1])
+    spy = SpyGlpiClient(TICKETS)
+    stats = run_once(db, spy, dry_run=False, answer_fn=_answer, statuses=[1])
+    assert stats.answered == 2 and stats.already_processed == 0
+    assert {f["ticket_id"] for f in spy.followups} == {12, 13}
+    assert {r.status for r in db.query(ProcessedTicket).all()} == {"answered"}
+
+    again = run_once(db, SpyGlpiClient(TICKETS, raise_on_write=True), dry_run=False, answer_fn=_answer, statuses=[1])
+    assert again.already_processed == 2 and again.answered == 0
+
+
 def test_empty_ticket_is_skipped(db):
     spy = SpyGlpiClient([{"id": 50, "name": "", "content": "<p>   </p>", "status": 1}])
     stats = run_once(db, spy, dry_run=False, answer_fn=_answer, statuses=[1])
