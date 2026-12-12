@@ -112,6 +112,11 @@ def ensure_setup_code() -> str:
     """Code à usage unique exigé par la 1re page de l'assistant (affiché par install.sh
     et dans les logs) : sans lui, n'importe qui sur le réseau pourrait prendre la main."""
     data = load()
+    # install.sh fixe le code (TIQIA_SETUP_CODE) pour l'installateur ET le logiciel.
+    wanted = os.getenv("TIQIA_SETUP_CODE", "").strip()
+    if wanted and data.get("setup_code") != wanted and not data.get("setup_complete"):
+        data["setup_code"] = wanted
+        save(data)
     if not data.get("setup_code"):
         data["setup_code"] = f"{secrets.randbelow(10**8):08d}"
         save(data)

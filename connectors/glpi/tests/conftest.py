@@ -72,3 +72,43 @@ def _isolated_runtime_config(tmp_path, monkeypatch):
     """Chaque test part d'un fichier de configuration vide (assistant / réglages web)."""
     from glpi_connector import runtime_config
     monkeypatch.setattr(runtime_config, "CONFIG_PATH", tmp_path / "tiqia.json")
+
+
+# --- Licences de test : paire de clés éphémère, jamais la clé de production ------------
+@pytest.fixture(scope="session")
+def _test_signing_key():
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    return Ed25519PrivateKey.generate()
+
+
+@pytest.fixture(autouse=True)
+def _test_public_key(_test_signing_key, monkeypatch):
+    import base64
+
+    from cryptography.hazmat.primitives import serialization
+
+    from glpi_connector import licensing
+    raw = _test_signing_key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    monkeypatch.setattr(licensing, "PUBLIC_KEY_B64", base64.b64encode(raw).decode())
+
+
+@pytest.fixture
+def issue_licence(_test_signing_key):
+    """issue_licence(jours=30, formule="on-premise", **champs) -> texte du fichier licence."""
+    from datetime import date, timedelta
+
+    from glpi_connector import licensing
+    from glpi_connector.licence_admin import build_payload
+
+    def _issue(days: int = 30, formule: str = "on-premise", client: str = "Client Test", **extra):
+        payload = build_payload(client=client, email="it@client.test", formule=formule,
+                                expires_on=date.today() + timedelta(days=days), **extra)
+        return licensing.sign_licence(payload, _test_signing_key)
+    return _issue
+
+
+@pytest.fixture
+def licensed(issue_licence):
+    """Enregistre une licence valide dans le fichier de configuration du test."""
+    from glpi_connector import runtime_config
+    runtime_config.update(licence=issue_licence())

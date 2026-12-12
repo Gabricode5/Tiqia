@@ -6,7 +6,7 @@ polling, `rag_core.pipeline.answer` produit une **suggestion**, postée en **sui
 édite, envoie. **L'IA ne répond jamais en autonomie au client final.**
 
 Cible de production : **on-premise chez le client** (Docker Compose sur leur infra, GLPI
-joignable en réseau local). Installation : `deploy/install.sh` puis assistant web `/installation` (cf. `deploy/README.md`). `render.yaml` ici = **dev/test uniquement** (GLPI Docker local).
+joignable en réseau local). Livraison : `packaging/build_package.sh <version> [--licence fichier]` produit le zip client (images Docker, install.sh, licence, guide) ; chez le client, `./install.sh` puis assistant web `/installation` (cf. `deploy/README.md`). `render.yaml` ici = **dev/test uniquement** (GLPI Docker local).
 
 ## Rapport avec `rag_core`
 
@@ -28,6 +28,9 @@ aucune ligne de RAG — retrieval, reranking, prompt à deux couches, LLM : tout
 | `web.py` | assistant d'installation `/installation` (compte, base, GLPI, IA, documentation : chaque connexion testée avant enregistrement) et page `/reglages` (mot de passe admin, session signée, anti-CSRF, limite d'essais). |
 | `runtime_config.py` | configuration saisie dans le navigateur (fichier JSON sur le volume `tiqia-config`), prime sur l'environnement ; bascule vers le PostgreSQL du client. |
 | `ai_settings.py` | IA choisie après installation : API (Mistral, Gemini) ou serveur IA local du client (compatible OpenAI) ; réindexation automatique si le modèle d'embedding change. |
+| `licensing.py` | licence signée Ed25519 vérifiée hors ligne (clé publique embarquée, non surchargeable), délai de grâce de 15 jours ; sans licence valide, aucun ticket n'est traité. |
+| `licence_admin.py` | outil éditeur : `keygen`, `emettre`, `verifier` (clé privée hors dépôt). |
+| `preinstall.py` | installateur web lancé par `install.sh` avant le logiciel (étapes licence et emplacement). |
 | `main.py` | FastAPI : `GET /health` (public), `GET /admin/status`, `POST /admin/poll` (en-tête `X-Admin-Key` = `GATEWAY_ADMIN_KEY` ; sans cette variable, routes admin fermées). |
 
 ## DRY_RUN (strict)

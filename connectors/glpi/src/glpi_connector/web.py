@@ -14,6 +14,8 @@ from __future__ import annotations
 import html
 import logging
 import os
+import re
+import shutil
 import threading
 import time
 from pathlib import Path
@@ -22,7 +24,7 @@ from urllib.parse import parse_qs, urlparse
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-from glpi_connector import ai_settings, config, runtime_config, web_auth
+from glpi_connector import ai_settings, config, licensing, runtime_config, web_auth
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -31,6 +33,8 @@ _sync_thread: threading.Thread | None = None
 _sync_lock = threading.Lock()
 
 STEPS = [
+    ("licence", "Licence"),
+    ("emplacement", "Emplacement"),
     ("compte", "Compte administrateur"),
     ("base", "Base de données"),
     ("glpi", "Connexion à GLPI"),
@@ -258,7 +262,7 @@ _CSS = """
 main{max-width:760px;margin:0 auto;padding:32px 20px 64px}h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:0 0 12px}
 .sub{color:var(--muted);margin:0 0 24px}section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px;margin:0 0 16px}
 dl{display:grid;grid-template-columns:200px 1fr;gap:6px 16px;margin:0}dt{color:var(--muted)}dd{margin:0;word-break:break-word}
-label{display:block;margin:12px 0 4px;font-weight:600}input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
+label{display:block;margin:12px 0 4px;font-weight:600}textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:13px ui-monospace,monospace}input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
 .radio{display:flex;gap:24px;margin:4px 0 8px;flex-wrap:wrap}.radio label,.check{font-weight:400;display:flex;gap:8px;align-items:center;margin:0}.radio input,.check input{width:auto}
 .hint{color:var(--muted);font-size:13px;margin:4px 0 0}.row{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap;align-items:center}
 button{padding:9px 16px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
@@ -382,25 +386,112 @@ def _steps_bar(current_index: int, reached: int) -> str:
 # ======================================================================================
 # Assistant d'installation
 # ======================================================================================
+# Les deux premières étapes (licence, emplacement) sont servies par l'INSTALLATEUR
+# (TIQIA_PREINSTALL=1, lancé par install.sh avant le logiciel) : les dossiers doivent être
+# connus avant de démarrer les conteneurs. L'installateur enregistre ses choix dans le
+# fichier de configuration puis s'arrête ; install.sh les recopie dans le .env, démarre le
+# logiciel, qui reprend l'assistant à l'étape 3 dans le même onglet du navigateur.
+PREINSTALL = os.getenv("TIQIA_PREINSTALL") == "1"
+INSTALL_DIR = Path(os.getenv("TIQIA_INSTALL_DIR", "/install"))
+PREINSTALL_STEPS = ("licence", "emplacement")
+
+
+def _i(slug: str) -> int:
+    return [s for s, _ in STEPS].index(slug)
+
+
 def _reached(data: dict) -> int:
     return int(data.get("setup_step", 0))
 
 
-def _wizard_page(index: int, *, ok: str = "", error: str = "", ai_draft: ai_settings.AiSettings | None = None) -> HTMLResponse:
+def _go(slug: str) -> RedirectResponse:
+    return RedirectResponse(f"/installation?etape={_i(slug) + 1}", status_code=303)
+
+
+def _licence_file_text() -> str | None:
+    path = INSTALL_DIR / "licence.tiqia"
+    try:
+        return path.read_text(encoding="utf-8") if path.is_file() else None
+    except OSError:
+        return None
+
+
+def _licence_summary(lic: licensing.Licence) -> str:
+    state = {"valid": f"valable jusqu'au {lic.expires_on:%d/%m/%Y}",
+             "grace": f"EXPIRÉE le {lic.expires_on:%d/%m/%Y} (délai de grâce en cours)",
+             "expired": f"EXPIRÉE le {lic.expires_on:%d/%m/%Y}"}[lic.state()]
+    return (f"<dl><dt>Client</dt><dd>{e(lic.client)}</dd><dt>Formule</dt><dd>{e(lic.formule_label)}</dd>"
+            f"<dt>Validité</dt><dd>{e(state)}</dd><dt>Numéro</dt><dd><code>{e(lic.licence_id)}</code></dd></dl>")
+
+
+_SAFE_PATH = re.compile(r"^[\w./ @+-]+$")
+
+
+def _clean_dir(value: str, default: str) -> str:
+    value = (value or default).strip().rstrip("/") or default
+    if not _SAFE_PATH.match(value) or ".." in value.split("/"):
+        raise ValueError(f"Chemin refusé : « {value} ». Lettres, chiffres, espaces et . / _ - uniquement.")
+    if not (value.startswith("/") or value.startswith("./")):
+        value = "./" + value
+    return value
+
+
+def _wizard_page(index: int, *, ok: str = "", error: str = "", ai_draft: ai_settings.AiSettings | None = None,
+                 form: dict | None = None) -> HTMLResponse:
     data = runtime_config.load()
     slug, label = STEPS[index]
-    back = f"<a href='/installation?etape={index}'>← Étape précédente</a>" if index > 0 else ""
+    form = form or {}
+    back = f"<a href='/installation?etape={index}'>← Étape précédente</a>" if index > _i("compte") else ""
     head = (f"<h1>Installation de Tiqia</h1><p class='sub'>Passerelle d'assistance pour GLPI · étape {index + 1} sur {len(STEPS)}</p>"
             + _steps_bar(index, _reached(data)) + _message("ok", ok) + _message("err", error))
 
-    if slug == "compte":
+    if slug == "licence":
+        found = _licence_file_text()
+        lic_block = ""
+        if found:
+            try:
+                lic_block = ("<p>Licence trouvée dans le dossier d'installation :</p>" + _licence_summary(licensing.verify_licence(found))
+                             + "<p class='hint'>Pour en utiliser une autre, collez-la ci-dessous.</p>")
+            except licensing.LicenceError as exc:
+                lic_block = _message("err", f"Le fichier licence.tiqia du dossier est refusé : {exc}")
+        body = f"""<section><h2>{e(label)}</h2>
+<p>Bienvenue. Cet assistant installe Tiqia sur ce serveur et le connecte à votre GLPI.</p>
+<form method='post' action='/installation/licence'>
+<label for='code'>Code d'installation</label><input id='code' name='code' inputmode='numeric' autocomplete='one-time-code' required autofocus>
+<p class='hint'>Affiché sur le serveur par <code>./install.sh</code>.</p>
+{lic_block}
+<label for='licence'>Licence{' (facultatif)' if found else ''}</label>
+<textarea id='licence' name='licence' rows='4' placeholder='TIQIA-LICENCE-1 …' spellcheck='false'></textarea>
+<p class='hint'>Contenu du fichier <code>licence.tiqia</code> reçu après votre commande (il est aussi dans le dossier téléchargé).</p>
+<div class='row'><button type='submit'>Continuer</button></div></form></section>"""
+    elif slug == "emplacement":
+        data_dir = form.get("data_dir") or os.getenv("TIQIA_DATA_DIR_HOST", "./donnees")
+        docs_dir = form.get("docs_dir") or os.getenv("TIQIA_DOCS_DIR_HOST", "./documentation")
+        free = ""
+        try:
+            usage = shutil.disk_usage(INSTALL_DIR if INSTALL_DIR.exists() else "/")
+            free = f" Espace libre sur le disque d'installation : {usage.free / 1e9:.0f} Go (prévoir au moins 5 Go)."
+        except OSError:
+            pass
+        if PREINSTALL:
+            fields = f"""<label for='data_dir'>Dossier des données</label><input id='data_dir' name='data_dir' value='{e(data_dir)}'>
+<p class='hint'>Base de connaissances et suivi des tickets. Chemin absolu (ex. /srv/tiqia/donnees) ou relatif au dossier d'installation.{e(free)}</p>
+<label for='docs_dir'>Dossier de la documentation</label><input id='docs_dir' name='docs_dir' value='{e(docs_dir)}'>
+<p class='hint'>Vos procédures et FAQ (.txt, .pdf, .docx). Peut être un partage réseau monté sur le serveur (ex. /mnt/procedures-it).</p>"""
+            button = "Installer le logiciel"
+        else:
+            fields = (f"<dl><dt>Données</dt><dd><code>{e(data_dir)}</code></dd><dt>Documentation</dt><dd><code>{e(docs_dir)}</code></dd></dl>"
+                      "<p class='hint'>Fixés à l'installation (fichier .env du dossier d'installation).</p>")
+            button = "Continuer"
+        body = f"""<section><h2>{e(label)}</h2><p>Où Tiqia range-t-il ses fichiers sur ce serveur ?</p>
+<form method='post' action='/installation/emplacement'>{fields}
+<div class='row'><button type='submit'>{button}</button></div></form></section>"""
+    elif slug == "compte":
         body = f"""<section><h2>{e(label)}</h2>
 <form method='post' action='/installation/compte'>
-<label for='code'>Code d'installation</label><input id='code' name='code' inputmode='numeric' autocomplete='one-time-code' required autofocus>
-<p class='hint'>Affiché sur le serveur à la fin de <code>./install.sh</code> (ou : <code>docker compose logs gateway-web | grep Code</code>).</p>
-<label for='password'>Mot de passe administrateur</label><input id='password' name='password' type='password' autocomplete='new-password' minlength='{web_auth.MIN_PASSWORD_LENGTH}' required>
+<label for='password'>Mot de passe administrateur</label><input id='password' name='password' type='password' autocomplete='new-password' minlength='{web_auth.MIN_PASSWORD_LENGTH}' required autofocus>
 <label for='password2'>Confirmation</label><input id='password2' name='password2' type='password' autocomplete='new-password' required>
-<p class='hint'>{web_auth.MIN_PASSWORD_LENGTH} caractères minimum. Il protège ces réglages.</p>
+<p class='hint'>{web_auth.MIN_PASSWORD_LENGTH} caractères minimum. Il protège la page des réglages.</p>
 <div class='row'><button type='submit'>Continuer</button></div></form></section>"""
     elif slug == "base":
         body = f"""<section><h2>{e(label)}</h2><p>Où Tiqia doit-il stocker sa base de connaissances et le suivi des tickets traités ?</p>
@@ -418,7 +509,7 @@ def _wizard_page(index: int, *, ok: str = "", error: str = "", ai_draft: ai_sett
     else:
         docs = _count_documents()
         body = f"""<section><h2>{e(label)}</h2>
-<p><strong>{docs} document(s)</strong> trouvé(s) dans le dossier de documentation du serveur
+<p><strong>{docs} document(s)</strong> trouvé(s) dans le dossier de documentation
 (<code>{e(os.getenv('TIQIA_DOCS_DIR_HOST', './documentation'))}</code>). Formats acceptés : .txt, .pdf, .docx.</p>
 <p class='hint'>Vous pourrez en ajouter à tout moment puis cliquer sur « Resynchroniser » dans les réglages.</p>
 <form method='post' action='/installation/documentation'>
@@ -428,12 +519,24 @@ def _wizard_page(index: int, *, ok: str = "", error: str = "", ai_draft: ai_sett
     return _page(f"Installation : {label}", head + body)
 
 
+def _waiting_page(next_step: str) -> HTMLResponse:
+    return _page("Installation en cours", (
+        "<h1>Installation de Tiqia</h1>"
+        "<section><h2>Installation du logiciel en cours…</h2>"
+        "<p>Les conteneurs démarrent avec vos choix. Cette page se recharge toute seule et passe à l'étape "
+        f"suivante dès que le logiciel est prêt (en général moins d'une minute).</p>"
+        f"<p class='hint'>Si rien ne se passe après deux minutes : <a href='/installation?etape={_i(next_step) + 1}'>continuer</a>, "
+        "ou consultez le terminal où <code>./install.sh</code> a été lancé.</p></section>"), refresh=6)
+
+
 def _wizard_guard(request: Request, slug: str) -> Response | None:
-    """Accès à une étape : installation non terminée, étape déjà atteinte, et (après
-    l'étape 1) session admin."""
+    """Accès à une étape : installation non terminée, étape déjà atteinte, étape servie
+    par le bon programme (installateur ou logiciel), session admin après l'étape 1."""
     if runtime_config.setup_complete():
         return RedirectResponse("/reglages", status_code=303)
-    index = [s for s, _ in STEPS].index(slug)
+    index = _i(slug)
+    if PREINSTALL and slug not in PREINSTALL_STEPS:
+        return _waiting_page(slug)
     if index > _reached(runtime_config.load()):
         return RedirectResponse("/installation", status_code=303)
     if index > 0 and not _logged_in(request):
@@ -443,9 +546,9 @@ def _wizard_guard(request: Request, slug: str) -> Response | None:
     return None
 
 
-def _advance(index: int) -> None:
-    data = runtime_config.load()
-    if _reached(data) <= index:
+def _advance(slug: str) -> None:
+    index = _i(slug)
+    if _reached(runtime_config.load()) <= index:
         runtime_config.update(setup_step=index + 1)
 
 
@@ -464,31 +567,74 @@ def wizard_home(request: Request, etape: int | None = None):
         index = max(0, min(etape - 1, reached, len(STEPS) - 1))
     if index > 0 and not _logged_in(request):
         index = 0
+    if PREINSTALL and STEPS[index][0] not in PREINSTALL_STEPS:
+        return _waiting_page(STEPS[index][0])
     return _wizard_page(index)
+
+
+@router.post("/installation/licence")
+async def wizard_licence(request: Request):
+    if (blocked := _wizard_guard(request, "licence")) is not None:
+        return blocked
+    ip = _client_ip(request)
+    if throttle.blocked(ip):
+        return _wizard_page(_i("licence"), error="Trop d'essais. Réessayez dans quelques minutes.")
+    form = await _form(request)
+    code = runtime_config.ensure_setup_code()
+    if form.get("code", "").replace(" ", "") != code:
+        throttle.failure(ip)
+        logger.warning("Code d'installation erroné depuis %s", ip)
+        return _wizard_page(_i("licence"), error="Code d'installation incorrect.")
+    throttle.success(ip)
+    text = form.get("licence") or _licence_file_text() or ""
+    if not text:
+        return _wizard_page(_i("licence"), error="Collez votre licence (fichier licence.tiqia).")
+    try:
+        lic = licensing.verify_licence(text)
+    except licensing.LicenceError as exc:
+        return _wizard_page(_i("licence"), error=str(exc))
+    if not lic.usable():
+        return _wizard_page(_i("licence"), error=f"Licence expirée le {lic.expires_on:%d/%m/%Y}.")
+    runtime_config.update(licence=text.strip() + "\n")
+    logger.info("Licence %s acceptée (%s, %s).", lic.licence_id, lic.client, lic.formule)
+    _advance("licence")
+    return _with_session(_go("emplacement"))
+
+
+@router.post("/installation/emplacement")
+async def wizard_location(request: Request):
+    if (blocked := _wizard_guard(request, "emplacement")) is not None:
+        return blocked
+    form = await _form(request)
+    if PREINSTALL:
+        try:
+            data_dir = _clean_dir(form.get("data_dir", ""), "./donnees")
+            docs_dir = _clean_dir(form.get("docs_dir", ""), "./documentation")
+        except ValueError as exc:
+            return _wizard_page(_i("emplacement"), error=str(exc), form=form)
+        # install.sh (propriétaire du dossier d'installation) recopie ces choix dans .env.
+        runtime_config.update(locations={"data_dir": data_dir, "docs_dir": docs_dir})
+        _advance("emplacement")
+        logger.info("Emplacements retenus : données=%s documentation=%s. Démarrage du logiciel.", data_dir, docs_dir)
+        _schedule_restart(1.0)   # l'installateur s'arrête : install.sh démarre le logiciel
+        return _waiting_page("compte")
+    _advance("emplacement")
+    return _go("compte")
 
 
 @router.post("/installation/compte")
 async def wizard_account(request: Request):
     if (blocked := _wizard_guard(request, "compte")) is not None:
         return blocked
-    ip = _client_ip(request)
-    if throttle.blocked(ip):
-        return _wizard_page(0, error="Trop d'essais. Réessayez dans quelques minutes.")
     form = await _form(request)
-    code = runtime_config.load().get("setup_code", "")
-    if not code or form.get("code", "").replace(" ", "") != code:
-        throttle.failure(ip)
-        logger.warning("Code d'installation erroné depuis %s", ip)
-        return _wizard_page(0, error="Code d'installation incorrect.")
     password = form.get("password", "")
     if len(password) < web_auth.MIN_PASSWORD_LENGTH:
-        return _wizard_page(0, error=f"Le mot de passe doit faire au moins {web_auth.MIN_PASSWORD_LENGTH} caractères.")
+        return _wizard_page(_i("compte"), error=f"Le mot de passe doit faire au moins {web_auth.MIN_PASSWORD_LENGTH} caractères.")
     if password != form.get("password2", ""):
-        return _wizard_page(0, error="Les deux mots de passe ne correspondent pas.")
-    throttle.success(ip)
+        return _wizard_page(_i("compte"), error="Les deux mots de passe ne correspondent pas.")
     runtime_config.update(admin_password_hash=web_auth.hash_password(password))
-    _advance(0)
-    return _with_session(RedirectResponse("/installation?etape=2", status_code=303))
+    _advance("compte")
+    return _with_session(_go("base"))
 
 
 @router.post("/installation/base")
@@ -501,18 +647,18 @@ async def wizard_database(request: Request):
     if form.get("db_mode") == "external":
         url = form.get("db_url") or previous_url or ""
         if not url:
-            return _wizard_page(1, error="Renseignez l'adresse de connexion PostgreSQL.")
+            return _wizard_page(_i("base"), error="Renseignez l'adresse de connexion PostgreSQL.")
         url = _container_url(url)
         try:
             message = test_database(url)
         except Exception as exc:  # noqa: BLE001
-            return _wizard_page(1, error=f"Rien n'a été enregistré. {friendly_error(exc)}")
+            return _wizard_page(_i("base"), error=f"Rien n'a été enregistré. {friendly_error(exc)}")
         runtime_config.update(database={"mode": "external", "url": url})
     else:
         message = "Base intégrée retenue."
         url = None
         runtime_config.update(database={"mode": "bundled"})
-    _advance(1)
+    _advance("base")
     if url != previous_url:
         # Les connexions sont ouvertes au démarrage : on redémarre pour basculer de base.
         _schedule_restart()
@@ -520,8 +666,8 @@ async def wizard_database(request: Request):
             "<h1>Installation de Tiqia</h1>" + _message("ok", message)
             + "<section><p>Bascule sur la nouvelle base de données : la passerelle redémarre. "
               "Cette page se recharge toute seule dans quelques secondes.</p>"
-              "<p><a href='/installation?etape=3'>Continuer</a></p></section>"), refresh=8)
-    return RedirectResponse("/installation?etape=3", status_code=303)
+              f"<p><a href='/installation?etape={_i('glpi') + 1}'>Continuer</a></p></section>"), refresh=8)
+    return _go("glpi")
 
 
 @router.post("/installation/glpi")
@@ -533,10 +679,10 @@ async def wizard_glpi(request: Request):
         glpi = _glpi_from_form(form, runtime_config.glpi_settings())
         test_glpi(glpi["url"], glpi["app_token"], glpi["user_token"])
     except Exception as exc:  # noqa: BLE001
-        return _wizard_page(2, error=f"Rien n'a été enregistré. {friendly_error(exc)}")
+        return _wizard_page(_i("glpi"), error=f"Rien n'a été enregistré. {friendly_error(exc)}")
     runtime_config.update(glpi=glpi)
-    _advance(2)
-    return RedirectResponse("/installation?etape=4", status_code=303)
+    _advance("glpi")
+    return _go("ia")
 
 
 @router.post("/installation/ia")
@@ -548,14 +694,14 @@ async def wizard_ai(request: Request):
     try:
         candidate = _ai_from_form(form, current)
     except ValueError as exc:
-        return _wizard_page(3, error=str(exc))
+        return _wizard_page(_i("ia"), error=str(exc))
     try:
         candidate, _report = test_ai(candidate)
     except Exception as exc:  # noqa: BLE001
-        return _wizard_page(3, error=f"Rien n'a été enregistré. {friendly_error(exc)}", ai_draft=candidate)
+        return _wizard_page(_i("ia"), error=f"Rien n'a été enregistré. {friendly_error(exc)}", ai_draft=candidate)
     ai_settings.save_ai_settings(candidate)
-    _advance(3)
-    return RedirectResponse("/installation?etape=5", status_code=303)
+    _advance("ia")
+    return _go("documentation")
 
 
 @router.post("/installation/documentation")
@@ -605,11 +751,19 @@ def _settings_page(*, ok: str = "", error: str = "", ai_draft: ai_settings.AiSet
     state_label = {"running": "Indexation en cours…", "error": "Erreur", "idle": "À jour"}.get(status.get("state"), "—")
     db_label = "PostgreSQL existant" if runtime_config.external_database_url(data) else "Base intégrée"
     running = status.get("state") == "running"
+    lic = licensing.current_licence(data)
+    problem = licensing.licence_problem(data)
+    banner = _message("err", problem + " La passerelle ne traite plus les tickets.") if problem else ""
+    if lic and lic.state() == "grace":
+        banner = _message("err", f"Licence expirée le {lic.expires_on:%d/%m/%Y} : le service s'arrêtera "
+                                 f"{licensing.GRACE_DAYS} jours après. Importez votre licence renouvelée ci-dessous.")
+    elif lic and lic.state() == "valid" and lic.days_left() <= 30:
+        banner = _message("err", f"Votre licence expire dans {lic.days_left()} jour(s), le {lic.expires_on:%d/%m/%Y}.")
 
     body = f"""
 <div class='topbar'><div><h1>Réglages Tiqia</h1><p class='sub'>Passerelle d'assistance pour GLPI</p></div>
 <form method='post' action='/reglages/deconnexion'><button class='secondary' type='submit'>Se déconnecter</button></form></div>
-{_message('ok', ok)}{_message('err', error)}
+{banner}{_message('ok', ok)}{_message('err', error)}
 <section><h2>État</h2><dl>
 <dt>Écriture dans GLPI</dt><dd>{'Mode à blanc : rien n’est écrit' if dry else 'Active : suggestions en suivi privé'}</dd>
 <dt>GLPI</dt><dd>{e(glpi['url'].replace('host.docker.internal', 'localhost') or 'non configuré')}</dd>
@@ -618,6 +772,12 @@ def _settings_page(*, ok: str = "", error: str = "", ai_draft: ai_settings.AiSet
 <dt>Documentation</dt><dd>{documents} document(s), {chunks} passage(s) indexé(s)</dd>
 <dt>Indexation</dt><dd>{e(state_label)}{(' : ' + e(status.get('message', ''))) if status.get('message') else ''}</dd>
 </dl></section>
+
+<section><h2>Licence</h2>{_licence_summary(lic) if lic else '<p>Aucune licence valide.</p>'}
+<form method='post' action='/reglages/licence'>
+<label for='licence'>Importer une licence (renouvellement, changement de formule)</label>
+<textarea id='licence' name='licence' rows='3' placeholder='TIQIA-LICENCE-1 …' spellcheck='false'></textarea>
+<div class='row'><button class='secondary' type='submit'>Importer</button></div></form></section>
 
 <section><h2>Mise en service</h2>
 <form method='post' action='/reglages/mode'>
@@ -744,6 +904,22 @@ async def settings_ai(request: Request):
     suffix = (" Nouveau modèle de recherche : la documentation est réindexée, "
               "les tickets reprendront ensuite.") if reindex else ""
     return _settings_page(ok=f"Réglage enregistré. {report}{suffix}")
+
+
+@router.post("/reglages/licence")
+async def settings_licence(request: Request):
+    if (blocked := _settings_guard(request)) is not None:
+        return blocked
+    text = (await _form(request)).get("licence", "")
+    try:
+        lic = licensing.verify_licence(text)
+    except licensing.LicenceError as exc:
+        return _settings_page(error=f"Licence refusée : {exc}")
+    if not lic.usable():
+        return _settings_page(error=f"Cette licence est expirée depuis le {lic.expires_on:%d/%m/%Y}.")
+    runtime_config.update(licence=text.strip() + "\n")
+    logger.info("Nouvelle licence importée : %s (%s, jusqu'au %s).", lic.licence_id, lic.formule, lic.expires_on)
+    return _settings_page(ok=f"Licence importée : {lic.formule_label}, valable jusqu'au {lic.expires_on:%d/%m/%Y}.")
 
 
 @router.post("/reglages/documentation")

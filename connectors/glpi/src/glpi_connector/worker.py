@@ -11,7 +11,7 @@ import logging
 import sys
 import time
 
-from glpi_connector import config, runtime_config
+from glpi_connector import config, licensing, runtime_config
 from glpi_connector.bootstrap import init_schema
 from glpi_connector.db import SessionLocal
 from glpi_connector.glpi_client import GlpiClient, GlpiError
@@ -40,6 +40,7 @@ def run_forever(*, _max_iterations: int | None = None, _sleep=time.sleep) -> Non
     client: GlpiClient | None = None
     client_settings: dict | None = None
     waiting_logged = False
+    licence_logged: str | None = None
     iterations = 0
     try:
         while _max_iterations is None or iterations < _max_iterations:
@@ -50,12 +51,19 @@ def run_forever(*, _max_iterations: int | None = None, _sleep=time.sleep) -> Non
                 sys.exit(0)  # restart: unless-stopped relance le conteneur avec la nouvelle base
 
             glpi = runtime_config.glpi_settings(data)
-            if not (glpi["url"] and glpi["app_token"] and glpi["user_token"]):
+            problem = licensing.licence_problem(data)
+            if problem:
+                if problem != licence_logged:
+                    logger.warning("%s Aucun ticket traité.", problem)
+                    licence_logged = problem
+            elif not (glpi["url"] and glpi["app_token"] and glpi["user_token"]):
+                licence_logged = None
                 if not waiting_logged:
                     logger.info("GLPI pas encore configuré : en attente de l'assistant d'installation.")
                     waiting_logged = True
             else:
                 waiting_logged = False
+                licence_logged = None
                 if glpi != client_settings:
                     _close(client)
                     client = GlpiClient(glpi["url"], glpi["app_token"], glpi["user_token"])

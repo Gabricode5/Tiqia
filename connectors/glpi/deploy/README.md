@@ -3,12 +3,10 @@
 Tiqia se branche sur **votre GLPI existant** : il lit les nouveaux tickets et y dépose une
 suggestion de réponse en suivi privé, que vos techniciens relisent avant d'envoyer.
 
-L'installation se fait en deux temps : une commande sur le serveur, puis un assistant dans
-le navigateur.
-
 ## Avant de commencer
 
-- Un serveur Linux avec **Docker** (et le plugin `docker compose`) et `curl`.
+- Un serveur Linux avec **Docker** (et le plugin `docker compose`), `curl` et `unzip`.
+  Prévoir 2 Go de RAM et 5 Go de disque libres.
 - Votre **GLPI 10**, joignable depuis ce serveur, avec l'API REST activée :
   *Configuration › Générale › API* : activer l'API REST et la connexion avec un jeton
   externe, puis ajouter un client API (vous obtenez l'**App-Token**).
@@ -18,44 +16,45 @@ le navigateur.
   serveur d'IA local** (Ollama, vLLM, LM Studio…), si aucune donnée ne doit sortir de votre
   réseau.
 
-## 1. Sur le serveur
+## Installation
 
-Facultatif, avant la première installation : pour stocker les données ou lire la
-documentation ailleurs qu'à côté du paquet, créez un fichier `.env` avec :
+Vous avez reçu, après votre commande, un dossier `tiqia-glpi-<version>.zip`. Il contient le
+logiciel, votre licence (`licence.tiqia`) et ce guide.
 
-```bash
-TIQIA_DATA_DIR=/srv/tiqia/donnees           # données de la base intégrée
-TIQIA_DOCS_DIR=/mnt/partage/procedures-it   # vos procédures (.txt, .pdf, .docx)
-```
-
-Puis lancez :
+1. Copiez le zip sur le serveur et décompressez-le à l'endroit où Tiqia doit vivre :
 
 ```bash
+unzip tiqia-glpi-1.0.0-votre-societe.zip
+cd tiqia-glpi-1.0.0
 ./install.sh
 ```
 
-Le script vérifie Docker, génère les secrets internes, démarre Tiqia et affiche :
+2. Le terminal affiche une adresse et un code :
 
 ```
-Adresse : http://192.168.1.20:8000/installation
-Code    : 26061717
+Ouvrez : http://192.168.1.20:8000/installation
+Code   : 38190534
 ```
 
-## 2. Dans le navigateur
+3. Ouvrez cette adresse depuis n'importe quel poste du réseau et suivez les étapes.
+   **Chaque connexion est testée avant d'être enregistrée.**
 
-Ouvrez l'adresse affichée depuis n'importe quel poste du réseau. L'assistant vous guide en
-cinq étapes. **Chaque connexion est testée avant d'être enregistrée.**
+| Étape | Ce qui est demandé |
+| --- | --- |
+| 1. Licence | Le code affiché, puis votre licence (détectée automatiquement dans le dossier) |
+| 2. Emplacement | Où ranger les données et où lire votre documentation (un partage réseau est possible) |
+| 3. Compte administrateur | Le mot de passe qui protégera la page des réglages |
+| 4. Base de données | La base intégrée, ou votre serveur PostgreSQL existant (avec pgvector) |
+| 5. GLPI | L'adresse de votre GLPI et ses deux jetons |
+| 6. Intelligence artificielle | Un fournisseur par API, ou votre serveur d'IA local |
+| 7. Documentation et mise en service | Indexation de vos procédures, démarrage en **mode à blanc** |
 
-1. **Compte administrateur** : le code affiché par `install.sh`, puis votre mot de passe.
-2. **Base de données** : la base intégrée, ou votre serveur PostgreSQL existant (il doit
-   disposer de l'extension pgvector).
-3. **GLPI** : l'adresse de votre GLPI et les deux jetons.
-4. **Intelligence artificielle** : un fournisseur par API, ou votre serveur d'IA local.
-5. **Documentation et mise en service** : Tiqia indexe vos procédures, puis démarre en
-   **mode à blanc** (suggestions préparées, rien n'est écrit dans GLPI).
+Après l'étape 2, le logiciel s'installe (moins d'une minute) et la page passe toute seule à
+l'étape 3. Laissez le terminal ouvert jusque-là.
 
-Ensuite, tout se règle sur la page **http://serveur:8000/reglages** : activer l'écriture
-dans GLPI, changer d'IA, modifier les jetons, resynchroniser la documentation.
+Ensuite, tout se règle sur **http://serveur:8000/reglages** : activer l'écriture dans GLPI,
+changer d'IA, modifier les jetons, importer une licence renouvelée, resynchroniser la
+documentation.
 
 ## Bon à savoir
 
@@ -64,6 +63,7 @@ dans GLPI, changer d'IA, modifier les jetons, resynchroniser la documentation.
   nouveaux ou modifiés sont traités.
 - **Changer de modèle de recherche** (dans les réglages) réindexe toute la documentation.
   Les tickets sont mis en attente pendant l'opération, puis repris.
+- **Licence** : la page des réglages prévient 30 jours avant l'échéance. Après expiration, un délai de grâce de 15 jours est laissé, puis Tiqia cesse de traiter les tickets jusqu'à l'import de la licence renouvelée.
 - **Mot de passe oublié** : `./install.sh --reinitialiser-admin` sur le serveur.
 - **Redémarrage du serveur** : Tiqia redémarre tout seul.
 - **Arrêter** : `docker compose down` dans ce dossier.

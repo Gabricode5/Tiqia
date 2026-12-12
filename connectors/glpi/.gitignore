@@ -11,3 +11,5 @@ deploy/documentation/*
 !deploy/documentation/.gitkeep
 deploy/donnees/
 deploy/.env.bak.*
+deploy/installateur.log
+deploy/licence.tiqia
