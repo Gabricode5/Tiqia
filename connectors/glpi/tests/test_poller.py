@@ -93,6 +93,17 @@ def test_leaving_dry_run_answers_tickets_only_simulated(db):
     assert again.already_processed == 2 and again.answered == 0
 
 
+def test_generation_error_is_retried_next_pass(db):
+    def boom(_q):
+        raise RuntimeError("429 Too Many Requests")
+    first = run_once(db, SpyGlpiClient(TICKETS, raise_on_write=True), dry_run=False, answer_fn=boom, statuses=[1])
+    assert first.errors == 2
+
+    spy = SpyGlpiClient(TICKETS)
+    stats = run_once(db, spy, dry_run=False, answer_fn=_answer, statuses=[1])
+    assert stats.answered == 2 and {f["ticket_id"] for f in spy.followups} == {12, 13}
+
+
 def test_empty_ticket_is_skipped(db):
     spy = SpyGlpiClient([{"id": 50, "name": "", "content": "<p>   </p>", "status": 1}])
     stats = run_once(db, spy, dry_run=False, answer_fn=_answer, statuses=[1])

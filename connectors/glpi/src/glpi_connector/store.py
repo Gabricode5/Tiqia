@@ -9,14 +9,16 @@ from glpi_connector.models import ProcessedTicket
 
 
 def is_processed(db: Session, glpi_ticket_id: int, *, retry_dry_run: bool = False) -> bool:
-    """retry_dry_run : en mode réel, un ticket seulement simulé (mode à blanc) n'a encore
+    """Un ticket en « error » (IA momentanément indisponible, quota dépassé...) est retenté
+    au passage suivant : rien n'a été écrit dans GLPI.
+    retry_dry_run : en mode réel, un ticket seulement simulé (mode à blanc) n'a encore
     rien reçu dans GLPI -> il redevient éligible, sinon il resterait sans suggestion."""
     status = (
         db.query(ProcessedTicket.status)
         .filter(ProcessedTicket.glpi_ticket_id == glpi_ticket_id)
         .scalar()
     )
-    if status is None:
+    if status is None or status == "error":
         return False
     return not (retry_dry_run and status == "dry_run")
 
