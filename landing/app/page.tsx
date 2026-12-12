@@ -7,6 +7,7 @@ import { useLocale } from "@/lib/i18n/LocaleContext"
 import type { Locale } from "@/lib/i18n/translations"
 import { BRAND_NAME } from "@/lib/brand"
 import { cn } from "@/lib/utils"
+import { btnBase, btnPrimary, btnSecondary, focusRing, navLink } from "@/lib/landing-ui"
 import {
     MessageSquare, BookOpen, Users, BarChart2, Activity, ShieldCheck,
     Lock, Headset, Headphones, Menu, X,
@@ -31,12 +32,6 @@ function Bubble({ side, tone, meta, children }: { side: "left" | "right"; tone: 
         </div>
     )
 }
-
-const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--l-bg)]"
-const btnBase = `inline-flex items-center justify-center whitespace-nowrap rounded-[8px] font-medium transition-[background-color,border-color,color,transform] duration-150 ease-[var(--l-ease)] active:scale-[0.98] ${focusRing}`
-const btnPrimary = `${btnBase} bg-brand text-white hover:bg-[var(--l-brand-hover)]`
-const btnSecondary = `${btnBase} bg-[var(--l-card)] text-[var(--l-ink-1)] border border-[var(--l-line)] hover:bg-[var(--l-raised)]`
-const navLink = "text-[var(--l-ink-2)] hover:text-[var(--l-ink-1)] transition-colors duration-150"
 
 const LOCALES: { value: Locale; short: string; label: string }[] = [
     { value: "fr", short: "FR", label: "Français" },
@@ -92,6 +87,7 @@ export default function LandingPage() {
                         {anchors.map((a) => (
                             <a key={a.href} href={a.href} className={navLink}>{a.label}</a>
                         ))}
+                        <Link href="/tarifs" className={navLink}>{t.landing.nav.pricing}</Link>
                     </nav>
                     <div className="flex items-center gap-3">
                         {/* Langue : ici à partir de md, dans le tiroir en dessous, jamais les deux. */}
@@ -120,6 +116,7 @@ export default function LandingPage() {
                             {anchors.map((a) => (
                                 <a key={a.href} href={a.href} onClick={() => setMobileMenuOpen(false)} className={`${navLink} py-2`}>{a.label}</a>
                             ))}
+                            <Link href="/tarifs" className={`${navLink} py-2`}>{t.landing.nav.pricing}</Link>
                         </nav>
                         <div className="mt-3 pt-3 border-t border-[var(--l-line)]">
                             <LocaleSwitch className="flex -ml-2" />
@@ -306,6 +303,7 @@ export default function LandingPage() {
                         <span>{t.landing.footer.tagline}</span>
                     </div>
                     <nav className="flex items-center gap-4">
+                        <Link href="/tarifs" className={navLink}>{t.landing.nav.pricing}</Link>
                         <Link href="/mentions-legales" className={navLink}>{t.landing.footer.legal}</Link>
                         <Link href="/politique-confidentialite" className={navLink}>{t.landing.footer.privacy}</Link>
                         <Link href="/cgv" className={navLink}>{t.landing.footer.cgv}</Link>
