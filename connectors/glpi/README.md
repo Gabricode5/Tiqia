@@ -6,7 +6,7 @@ polling, `rag_core.pipeline.answer` produit une **suggestion**, postée en **sui
 édite, envoie. **L'IA ne répond jamais en autonomie au client final.**
 
 Cible de production : **on-premise chez le client** (Docker Compose sur leur infra, GLPI
-joignable en réseau local). Installation en une commande : `deploy/install.sh` (cf. `deploy/README.md`). `render.yaml` ici = **dev/test uniquement** (GLPI Docker local).
+joignable en réseau local). Installation : `deploy/install.sh` puis assistant web `/installation` (cf. `deploy/README.md`). `render.yaml` ici = **dev/test uniquement** (GLPI Docker local).
 
 ## Rapport avec `rag_core`
 
@@ -25,6 +25,9 @@ aucune ligne de RAG — retrieval, reranking, prompt à deux couches, LLM : tout
 | `poller.py` | `run_once(db, client, *, dry_run, answer_fn)` : liste tickets → skip déjà traités → suggestion → **DRY_RUN : log seul** / réel : `add_followup` → `record`. |
 | `worker.py` | `python -m glpi_connector.worker` : session GLPI + boucle `run_once` toutes `POLL_INTERVAL_SECONDS`. |
 | `kb_sync.py` + `scripts/ingest_faq.py` | synchronisation idempotente d'un dossier (.txt/.pdf/.docx) vers la base de connaissances : nouveaux et modifiés indexés, supprimés retirés (registre `ingested_sources`). Lancée à chaque démarrage par le service `gateway-ingest`. |
+| `web.py` | assistant d'installation `/installation` (compte, base, GLPI, IA, documentation : chaque connexion testée avant enregistrement) et page `/reglages` (mot de passe admin, session signée, anti-CSRF, limite d'essais). |
+| `runtime_config.py` | configuration saisie dans le navigateur (fichier JSON sur le volume `tiqia-config`), prime sur l'environnement ; bascule vers le PostgreSQL du client. |
+| `ai_settings.py` | IA choisie après installation : API (Mistral, Gemini) ou serveur IA local du client (compatible OpenAI) ; réindexation automatique si le modèle d'embedding change. |
 | `main.py` | FastAPI : `GET /health` (public), `GET /admin/status`, `POST /admin/poll` (en-tête `X-Admin-Key` = `GATEWAY_ADMIN_KEY` ; sans cette variable, routes admin fermées). |
 
 ## DRY_RUN (strict)

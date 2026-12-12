@@ -96,3 +96,14 @@ def test_generation_error_is_recorded_without_posting(db):
     assert stats.errors == 2 and stats.answered == 0
     assert spy.followups == []
     assert db.get(ProcessedTicket, 12).status == "error"
+
+
+def test_ai_not_configured_skips_pass_without_marking_tickets(db, monkeypatch):
+    # Installation pas terminée : aucun ticket ne doit être marqué traité (ils seront
+    # repris dès que l'IA sera choisie dans le navigateur).
+    for var in ("MISTRAL_API_KEY", "GEMINI_API_KEY"):
+        monkeypatch.delenv(var, raising=False)
+    client = SpyGlpiClient(load_fixture("tickets_list.json"))
+    stats = run_once(db, client, dry_run=True)
+    assert stats.seen == 0
+    assert store.counts_by_status(db) == {}

@@ -55,6 +55,11 @@ POLL_INTERVAL_SECONDS = int(os.getenv("POLL_INTERVAL_SECONDS", "60"))
 # routes admin FERMÉES (403) : on ne laisse jamais ces routes ouvertes par défaut.
 GATEWAY_ADMIN_KEY = os.getenv("GATEWAY_ADMIN_KEY", "").strip()
 
+# Dossier de documentation vu depuis le conteneur (le dossier réel du serveur est monté
+# dessus par docker-compose, cf. TIQIA_DOCS_DIR) et catégorie rag_core associée.
+KB_DOCS_DIR = os.getenv("KB_DOCS_DIR", "/app/faq")
+KB_CATEGORY = os.getenv("KB_CATEGORY", "faq")
+
 # Mention AI Act (art. 50) apposée à la suggestion, jointe au texte que l'agent relaie au
 # client (cf. poller._compose_followup). Source unique de vérité = rag_core.prompt, pour
 # ne pas dupliquer ce texte entre les deux packages. Vide = aucune (override par le client

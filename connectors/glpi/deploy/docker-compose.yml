@@ -1,18 +1,19 @@
-# Paquet d'installation autonome de la passerelle Tiqia pour GLPI.
+# Paquet d'installation de la passerelle Tiqia pour GLPI.
 #
-#   Première installation : ./install.sh   (pose les questions, crée .env, lance tout)
-#   Ensuite               : docker compose up -d
+#   ./install.sh   démarre tout, puis affiche l'adresse de l'assistant d'installation
+#                  (http://<serveur>:8000/installation) et le code à y saisir.
+#   La configuration (GLPI, base, IA, documentation) se fait ensuite dans le navigateur.
 #
 # Au démarrage, dans l'ordre :
-#   1. pgvector        base unique (knowledge_chunk + état du connecteur)
-#   2. gateway-ingest  synchronise ./faq vers la base de connaissances, puis s'arrête
-#                      (idempotent : seuls les documents nouveaux ou modifiés sont indexés)
-#   3. gateway-web     API de contrôle (/health public, /admin/* avec X-Admin-Key)
+#   1. pgvector        base intégrée (inutilisée si l'assistant a choisi un PostgreSQL existant)
+#   2. gateway-ingest  synchronise la documentation, puis s'arrête (idempotent)
+#   3. gateway-web     assistant d'installation, réglages, API de contrôle
 #      gateway-worker  relève les tickets GLPI et dépose les suggestions
 # Tout redémarre seul après un reboot du serveur (restart: unless-stopped).
 #
-# pgvector/pgvector:pg16 : version alignée sur celle des tests, pas la pg18 du
-# docker-compose.yml racine (la cohérence test/déploiement prime ici).
+# Emplacements sur le serveur (modifiables dans .env AVANT la première installation) :
+#   TIQIA_DATA_DIR  données de la base intégrée      (défaut ./donnees)
+#   TIQIA_DOCS_DIR  documentation à indexer           (défaut ./documentation)
 name: tiqia-glpi
 
 x-gateway: &gateway
@@ -22,12 +23,20 @@ x-gateway: &gateway
   image: tiqia-glpi-gateway:local
   env_file: .env
   environment:
-    # URLs internes construites ici, jamais saisies par le client.
+    # Base intégrée par défaut ; remplacée par celle du client si choisie dans l'assistant.
     RAG_DATABASE_URL: postgresql://${POSTGRES_USER:-glpi_gateway}:${POSTGRES_PASSWORD}@pgvector:5432/${POSTGRES_DB:-glpi_gateway}
     CONNECTOR_DATABASE_URL: postgresql://${POSTGRES_USER:-glpi_gateway}:${POSTGRES_PASSWORD}@pgvector:5432/${POSTGRES_DB:-glpi_gateway}
+    TIQIA_CONFIG_PATH: /app/config/tiqia.json
+    KB_DOCS_DIR: /app/faq
+    # Chemins du SERVEUR, uniquement pour les afficher dans les pages web.
+    TIQIA_DATA_DIR_HOST: ${TIQIA_DATA_DIR:-./donnees}
+    TIQIA_DOCS_DIR_HOST: ${TIQIA_DOCS_DIR:-./documentation}
+  volumes:
+    - tiqia-config:/app/config
+    - ${TIQIA_DOCS_DIR:-./documentation}:/app/faq:ro
   extra_hosts:
-    # GLPI tourne HORS de ce compose. Depuis un conteneur, "localhost" ne pointe pas vers
-    # l'hôte : host.docker.internal si (natif Mac/Windows ; mappé ici sous Linux).
+    # GLPI, PostgreSQL ou le serveur IA peuvent tourner sur l'hôte : depuis un conteneur,
+    # "localhost" ne pointe pas vers l'hôte, host.docker.internal si.
     - "host.docker.internal:host-gateway"
 
 services:
@@ -36,9 +45,9 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-glpi_gateway}
       POSTGRES_USER: ${POSTGRES_USER:-glpi_gateway}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Définis POSTGRES_PASSWORD dans .env (lance ./install.sh)}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Lancez ./install.sh (POSTGRES_PASSWORD absent de .env)}
     volumes:
-      - pgvector-data:/var/lib/postgresql/data
+      - ${TIQIA_DATA_DIR:-./donnees}:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-glpi_gateway} -d ${POSTGRES_DB:-glpi_gateway}"]
       interval: 5s
@@ -49,8 +58,6 @@ services:
   gateway-ingest:
     <<: *gateway
     command: python -m glpi_connector.scripts.ingest_faq /app/faq --category faq
-    volumes:
-      - ./faq:/app/faq:ro
     depends_on:
       pgvector:
         condition: service_healthy
@@ -59,8 +66,9 @@ services:
   gateway-web:
     <<: *gateway
     ports:
-      # 127.0.0.1 uniquement : l'API de contrôle n'est joignable que depuis le serveur.
-      - "127.0.0.1:8000:8000"
+      # Ouvert sur le réseau interne : assistant d'installation et réglages (protégés par
+      # code puis mot de passe). /admin/* exige en plus l'en-tête X-Admin-Key.
+      - "${TIQIA_HTTP_PORT:-8000}:8000"
     depends_on:
       gateway-ingest:
         condition: service_completed_successfully
@@ -75,4 +83,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  pgvector-data:
+  tiqia-config:

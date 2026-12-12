@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 
 from sqlalchemy.orm import Session
 
-from glpi_connector import config, store
+from glpi_connector import config, runtime_config, store
 from glpi_connector.glpi_client import GlpiClient
 
 logger = logging.getLogger(__name__)
@@ -43,15 +43,32 @@ def _compose_followup(suggestion: str) -> str:
     return "\n".join(parts).strip()
 
 
-def _default_answer_fn():
-    """Fabrique l'answer_fn de production : ouvre une session rag_core et appelle le
-    pipeline. Import différé pour que le connecteur reste importable sans base vectorielle."""
+def _answer_fn_from_settings(db: Session):
+    """answer_fn de production, construite à partir des réglages IA courants (page
+    /reglages, sinon .env). Retourne None si l'IA n'est pas prête : le passage est alors
+    sauté SANS marquer les tickets comme traités (ils seront repris au passage suivant).
+    Import différé : le connecteur reste importable sans base vectorielle."""
     from rag_core.db import SessionLocal as RagSession
     from rag_core.pipeline import answer as rag_answer
 
+    from glpi_connector import ai_settings
+
+    settings = ai_settings.load_ai_settings(db)
+    try:
+        embedder, generator = ai_settings.build_ai(settings)
+    except ai_settings.AiNotConfigured as exc:
+        logger.warning("%s Aucun ticket traité.", exc)
+        return None
+    if not ai_settings.index_ready(db, ai_settings.embedding_signature(settings, embedder.dimension)):
+        logger.info("Base de connaissances en cours d'indexation : tickets mis en attente.")
+        return None
+
     def answer_fn(question: str):
         with RagSession() as rag_db:
-            return rag_answer(rag_db, question, client_overlay=config.CLIENT_PROMPT_OVERLAY)
+            return rag_answer(
+                rag_db, question, client_overlay=config.CLIENT_PROMPT_OVERLAY,
+                embedder=embedder, generator=generator,
+            )
 
     return answer_fn
 
@@ -65,11 +82,15 @@ def run_once(
     statuses: list[int] | None = None,
     limit: int | None = None,
 ) -> PollStats:
-    dry_run = config.DRY_RUN if dry_run is None else dry_run
-    answer_fn = answer_fn or _default_answer_fn()
+    dry_run = runtime_config.dry_run() if dry_run is None else dry_run
+    is_private = runtime_config.followup_private()
+    stats = PollStats()
+    if answer_fn is None:
+        answer_fn = _answer_fn_from_settings(db)
+        if answer_fn is None:
+            return stats
     statuses = statuses if statuses is not None else config.GLPI_TICKET_STATUS_FILTER
 
-    stats = PollStats()
     tickets = client.list_tickets(statuses=statuses, limit=limit)
     for ticket in tickets:
         stats.seen += 1
@@ -98,7 +119,7 @@ def run_once(
             preview = {
                 "ticket_id": tid,
                 "itemtype": config.GLPI_FOLLOWUP_ITEMTYPE,
-                "is_private": config.FOLLOWUP_IS_PRIVATE,
+                "is_private": is_private,
                 "content": body,
             }
             logger.info(
@@ -110,7 +131,7 @@ def run_once(
             stats.dry_run += 1
             continue
 
-        created = client.add_followup(tid, body, is_private=config.FOLLOWUP_IS_PRIVATE)
+        created = client.add_followup(tid, body, is_private=is_private)
         store.record(
             db,
             tid,

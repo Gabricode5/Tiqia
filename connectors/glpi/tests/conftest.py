@@ -5,8 +5,12 @@
   (pgvector inutile ici). CONNECTOR_TEST_DATABASE_URL doit contenir "test".
 """
 import os
+import tempfile
 
 import pytest
+
+# Fichier de configuration web isolé (jamais /app/config sur la machine de test).
+os.environ.setdefault("TIQIA_CONFIG_PATH", os.path.join(tempfile.mkdtemp(prefix="tiqia-test-"), "tiqia.json"))
 
 os.environ.setdefault("MISTRAL_API_KEY", "dummy-for-tests")
 os.environ.setdefault("GLPI_URL", "https://glpi.test.local/apirest.php")
@@ -61,3 +65,10 @@ def new_db_session(_schema):
         return _Session()
 
     return _open
+
+
+@pytest.fixture(autouse=True)
+def _isolated_runtime_config(tmp_path, monkeypatch):
+    """Chaque test part d'un fichier de configuration vide (assistant / réglages web)."""
+    from glpi_connector import runtime_config
+    monkeypatch.setattr(runtime_config, "CONFIG_PATH", tmp_path / "tiqia.json")

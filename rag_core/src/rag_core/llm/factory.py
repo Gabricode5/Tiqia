@@ -66,3 +66,78 @@ def get_embedder(model: str | None = None, *, timeout: float | None = None) -> E
         dimension=spec.dimension,
         timeout=config.REQUEST_TIMEOUT if timeout is None else timeout,
     )
+
+
+# --- Construction à partir de réglages fournis au runtime -----------------------------
+# Utilisé par la passerelle, dont l'IA se configure APRÈS l'installation (page de réglages)
+# au lieu de variables d'environnement figées au démarrage.
+#
+# - Fournisseurs cloud ("mistral", "gemini", ...) : le modèle reste validé contre le
+#   catalogue fermé (surface de support assumée).
+# - "local" : le SERVEUR D'IA DU CLIENT (Ollama, vLLM, LM Studio... toute API compatible
+#   OpenAI). C'est le client qui choisit et héberge ses modèles : le nom n'est pas validé
+#   contre le catalogue, et la dimension d'embedding est mesurée (cf. probe_dimension).
+LOCAL_PROVIDER = "local"
+
+
+def _build_provider(provider: str, *, api_key: str | None, api_url: str | None) -> LLMProvider:
+    if provider == LOCAL_PROVIDER:
+        return OllamaProvider(api_key=api_key or None, api_url=api_url)
+    try:
+        provider_cls = _PROVIDERS[provider]
+    except KeyError:
+        raise UnknownProviderError(provider, sorted([*_PROVIDERS, LOCAL_PROVIDER])) from None
+    return provider_cls(api_key=api_key or None, api_url=api_url or None)
+
+
+def build_generator(
+    provider: str, model: str, *, api_key: str | None = None, api_url: str | None = None,
+    timeout: float | None = None,
+) -> Generator:
+    if provider != LOCAL_PROVIDER:
+        spec = resolve(model, expected_kind=ModelKind.GENERATE)
+        if spec.provider != provider:
+            raise UnknownProviderError(f"{provider} (le modèle {model} appartient à {spec.provider})", [spec.provider])
+    if not model:
+        raise ValueError("Nom du modèle de génération manquant.")
+    return Generator(
+        provider=_build_provider(provider, api_key=api_key, api_url=api_url),
+        model=model,
+        timeout=config.REQUEST_TIMEOUT if timeout is None else timeout,
+    )
+
+
+def build_embedder(
+    provider: str, model: str, *, dimension: int | None = None, api_key: str | None = None,
+    api_url: str | None = None, timeout: float | None = None,
+) -> Embedder:
+    """`dimension` : obligatoire pour "local" (mesurée par probe_dimension), lue dans le
+    catalogue pour les fournisseurs cloud."""
+    if provider != LOCAL_PROVIDER:
+        spec = resolve(model, expected_kind=ModelKind.EMBED)
+        if spec.provider != provider:
+            raise UnknownProviderError(f"{provider} (le modèle {model} appartient à {spec.provider})", [spec.provider])
+        dimension = spec.dimension
+    if not model:
+        raise ValueError("Nom du modèle d'embedding manquant.")
+    if not dimension:
+        raise ValueError(f"Dimension inconnue pour le modèle d'embedding '{model}'.")
+    return Embedder(
+        provider=_build_provider(provider, api_key=api_key, api_url=api_url),
+        model=model,
+        dimension=int(dimension),
+        timeout=config.REQUEST_TIMEOUT if timeout is None else timeout,
+    )
+
+
+def probe_dimension(
+    provider: str, model: str, *, api_key: str | None = None, api_url: str | None = None,
+    timeout: float | None = None,
+) -> int:
+    """Vectorise un texte d'essai et renvoie la dimension obtenue (serveur local : le
+    client peut servir n'importe quel modèle d'embedding)."""
+    prov = _build_provider(provider, api_key=api_key, api_url=api_url)
+    vectors = prov.embed(["test"], model=model, timeout=config.REQUEST_TIMEOUT if timeout is None else timeout)
+    if not vectors or not vectors[0]:
+        raise ValueError(f"Le modèle '{model}' n'a renvoyé aucun vecteur.")
+    return len(vectors[0])

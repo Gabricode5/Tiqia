@@ -26,6 +26,17 @@ class ProcessedTicket(Base):
     processed_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
+class GatewaySetting(Base):
+    """Réglages modifiables après l'installation (page /reglages) : clé -> valeur JSON.
+    Priment sur les variables d'environnement équivalentes (cf. glpi_connector.ai_settings)."""
+
+    __tablename__ = "gateway_settings"
+
+    key = Column(String(64), primary_key=True)
+    value = Column(Text, nullable=False)
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
 class IngestedSource(Base):
     """Un document du dossier de base de connaissances déjà indexé dans rag_core.
 

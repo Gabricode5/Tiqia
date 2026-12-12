@@ -39,16 +39,19 @@ def main() -> int:
         return 0
 
     from rag_core.config import INGEST_DEFAULT_CATEGORY
-    from rag_core.db import SessionLocal as RagSession
 
     from glpi_connector.bootstrap import init_schema
-    from glpi_connector.db import SessionLocal as StateSession
-    from glpi_connector.kb_sync import SUPPORTED_SUFFIXES, sync_directory
+    from glpi_connector.kb_sync import SUPPORTED_SUFFIXES, run_full_sync
 
     init_schema()
     category = args.category or INGEST_DEFAULT_CATEGORY
-    with RagSession() as rag_db, StateSession() as state_db:
-        report = sync_directory(rag_db, state_db, args.directory, category=category, prune=not args.no_prune)
+    try:
+        report = run_full_sync(args.directory, category=category, prune=not args.no_prune)
+    except Exception:  # noqa: BLE001 -- ex. API d'IA injoignable : la passerelle doit démarrer quand même
+        logger.exception("Synchronisation de la documentation impossible pour l'instant (voir /reglages).")
+        return 0
+    if report is None:
+        return 0
 
     if not (report.added or report.updated or report.unchanged or report.failed):
         logger.warning(
