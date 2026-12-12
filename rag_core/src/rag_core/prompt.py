@@ -28,7 +28,7 @@ _CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]")
 # Mention AI Act (art. 50) a apposer sur la reponse QUAND elle part vers le client final.
 # rag_core ne l'ajoute PAS au texte de la suggestion : c'est la passerelle / le workflow
 # agent qui l'appose au moment de l'envoi (avec le prefixe "[Suggestion IA - a valider]").
-AI_ASSISTANCE_DISCLOSURE_FR = "Cette reponse a ete redigee avec l'assistance d'une IA."
+AI_ASSISTANCE_DISCLOSURE_FR = "Cette réponse a été rédigée avec l'assistance d'une IA."
 
 # --- Couche 1 : garde-fous (jamais configurable, toujours en tete) ---------------------
 PROMPT_BASE = """Tu es un assistant de support client. Tu rediges une reponse SUGGEREE a la
