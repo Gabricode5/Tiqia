@@ -1,7 +1,16 @@
-"""Ingestion en masse des FAQ .txt d'un dossier dans rag_core (one-shot, manuel).
+"""Synchronise un dossier de documents (.txt, .pdf, .docx) vers la base de connaissances.
+
+Idempotent (cf. glpi_connector.kb_sync) : peut tourner à chaque démarrage. Seuls les
+fichiers nouveaux ou modifiés sont indexés ; les fichiers retirés du dossier sont retirés
+de la base.
 
 Usage :
     python -m glpi_connector.scripts.ingest_faq /app/faq --category faq
+    python -m glpi_connector.scripts.ingest_faq /app/faq --no-prune   # ne retire rien
+
+Code de sortie : 0 même si certains documents échouent (ils sont listés dans les logs),
+pour ne jamais empêcher la passerelle de démarrer à cause d'un fichier illisible. Une base
+injoignable, elle, fait échouer le script.
 """
 import argparse
 import logging
@@ -14,42 +23,42 @@ logger = logging.getLogger("glpi_connector.scripts.ingest_faq")
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("directory", type=Path, help="Dossier contenant les .txt à ingérer")
+    parser.add_argument("directory", type=Path, help="Dossier contenant les documents à indexer")
     parser.add_argument(
         "--category", default=None,
         help="Catégorie rag_core (défaut : RAG_INGEST_DEFAULT_CATEGORY)",
     )
+    parser.add_argument(
+        "--no-prune", action="store_true",
+        help="Ne pas retirer de la base les documents supprimés du dossier",
+    )
     args = parser.parse_args()
 
-    from rag_core.db import SessionLocal
-    from rag_core.ingest import IngestError, ingest_file
+    if not args.directory.is_dir():
+        logger.warning("Dossier %s introuvable : aucune documentation indexée.", args.directory)
+        return 0
 
-    files = sorted(args.directory.glob("*.txt"))
-    if not files:
-        logger.error("Aucun fichier .txt trouvé dans %s", args.directory)
-        return 1
+    from rag_core.config import INGEST_DEFAULT_CATEGORY
+    from rag_core.db import SessionLocal as RagSession
 
-    total_inserted = 0
-    failures = 0
-    with SessionLocal() as db:
-        for path in files:
-            try:
-                result = ingest_file(db, path.read_bytes(), path.name, category=args.category)
-                logger.info(
-                    "%s : %d chunks insérés, %d rejetés%s",
-                    path.name, result.inserted, result.chunks_rejected,
-                    " (tronqué)" if result.truncated else "",
-                )
-                total_inserted += result.inserted
-            except IngestError as exc:
-                logger.error("%s : échec ingestion -- %s", path.name, exc)
-                failures += 1
+    from glpi_connector.bootstrap import init_schema
+    from glpi_connector.db import SessionLocal as StateSession
+    from glpi_connector.kb_sync import SUPPORTED_SUFFIXES, sync_directory
 
-    logger.info(
-        "Terminé : %d fichiers traités, %d chunks insérés au total, %d échecs.",
-        len(files), total_inserted, failures,
-    )
-    return 1 if failures else 0
+    init_schema()
+    category = args.category or INGEST_DEFAULT_CATEGORY
+    with RagSession() as rag_db, StateSession() as state_db:
+        report = sync_directory(rag_db, state_db, args.directory, category=category, prune=not args.no_prune)
+
+    if not (report.added or report.updated or report.unchanged or report.failed):
+        logger.warning(
+            "Aucun document (%s) dans %s : la passerelle répondra sans documentation.",
+            ", ".join(SUPPORTED_SUFFIXES), args.directory,
+        )
+    logger.info("Base de connaissances synchronisée : %s.", report.summary())
+    for source, error in report.failed.items():
+        logger.error("À corriger : %s -- %s", source, error)
+    return 0
 
 
 if __name__ == "__main__":  # pragma: no cover

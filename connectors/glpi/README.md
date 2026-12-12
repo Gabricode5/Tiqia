@@ -6,7 +6,7 @@ polling, `rag_core.pipeline.answer` produit une **suggestion**, postée en **sui
 édite, envoie. **L'IA ne répond jamais en autonomie au client final.**
 
 Cible de production : **on-premise chez le client** (Docker Compose sur leur infra, GLPI
-joignable en réseau local). `render.yaml` ici = **dev/test uniquement** (GLPI Docker local).
+joignable en réseau local). Installation en une commande : `deploy/install.sh` (cf. `deploy/README.md`). `render.yaml` ici = **dev/test uniquement** (GLPI Docker local).
 
 ## Rapport avec `rag_core`
 
@@ -24,6 +24,7 @@ aucune ligne de RAG — retrieval, reranking, prompt à deux couches, LLM : tout
 | `store.py` + `models.py` | table `processed_tickets` : `is_processed` (garde avant traitement) + `record`. État en base → **aucun retraitement après redémarrage du worker**. |
 | `poller.py` | `run_once(db, client, *, dry_run, answer_fn)` : liste tickets → skip déjà traités → suggestion → **DRY_RUN : log seul** / réel : `add_followup` → `record`. |
 | `worker.py` | `python -m glpi_connector.worker` : session GLPI + boucle `run_once` toutes `POLL_INTERVAL_SECONDS`. |
+| `kb_sync.py` + `scripts/ingest_faq.py` | synchronisation idempotente d'un dossier (.txt/.pdf/.docx) vers la base de connaissances : nouveaux et modifiés indexés, supprimés retirés (registre `ingested_sources`). Lancée à chaque démarrage par le service `gateway-ingest`. |
 | `main.py` | FastAPI : `GET /health` (public), `GET /admin/status`, `POST /admin/poll` (en-tête `X-Admin-Key` = `GATEWAY_ADMIN_KEY` ; sans cette variable, routes admin fermées). |
 
 ## DRY_RUN (strict)

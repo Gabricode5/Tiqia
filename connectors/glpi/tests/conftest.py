@@ -19,6 +19,9 @@ CONN_TEST_DB = os.environ.get(
 if "test" not in CONN_TEST_DB.lower():
     raise RuntimeError(f"CONNECTOR_TEST_DATABASE_URL ne ressemble pas à une base de test : {CONN_TEST_DB!r}")
 os.environ["CONNECTOR_DATABASE_URL"] = CONN_TEST_DB
+# kb_sync écrit aussi dans knowledge_chunk (rag_core) : même base de test, comme dans le
+# paquet deploy/ où les deux schémas partagent une seule base pgvector.
+os.environ.setdefault("RAG_DATABASE_URL", CONN_TEST_DB)
 
 from sqlalchemy import create_engine, text  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402

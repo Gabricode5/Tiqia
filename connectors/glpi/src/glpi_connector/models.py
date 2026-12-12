@@ -24,3 +24,23 @@ class ProcessedTicket(Base):
         UUID(as_uuid=True), nullable=False, server_default=config.CONNECTOR_TENANT_ID, index=True
     )
     processed_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class IngestedSource(Base):
+    """Un document du dossier de base de connaissances déjà indexé dans rag_core.
+
+    Permet une synchronisation idempotente (glpi_connector.kb_sync) : un fichier dont
+    l'empreinte n'a pas changé n'est jamais ré-embeddé, un fichier modifié est réindexé,
+    un fichier retiré du dossier est retiré de la base. Sans ce registre, relancer
+    l'ingestion dupliquait tous les chunks."""
+
+    __tablename__ = "ingested_sources"
+
+    source = Column(String(500), primary_key=True)        # nom du fichier = knowledge_chunk.source
+    sha256 = Column(String(64), nullable=False)
+    category = Column(String(50), nullable=True)
+    chunks = Column(Integer, nullable=False, default=0)
+    tenant_id = Column(
+        UUID(as_uuid=True), nullable=False, server_default=config.CONNECTOR_TENANT_ID, index=True
+    )
+    ingested_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
