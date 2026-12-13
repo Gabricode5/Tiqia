@@ -47,7 +47,7 @@ def _schema():
 @pytest.fixture
 def db(_schema):
     with _engine.connect() as conn:
-        conn.execute(text("TRUNCATE TABLE processed_tickets RESTART IDENTITY CASCADE"))
+        conn.execute(text("TRUNCATE TABLE processed_tickets, uncovered_topics RESTART IDENTITY CASCADE"))
         conn.commit()
     session = _Session()
     try:

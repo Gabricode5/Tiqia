@@ -5,7 +5,7 @@ le résultat. L'état vit en base -> un redémarrage du worker ne provoque aucun
 """
 from sqlalchemy.orm import Session
 
-from glpi_connector.models import ProcessedTicket
+from glpi_connector.models import ProcessedTicket, UncoveredTopic
 
 
 def is_processed(db: Session, glpi_ticket_id: int, *, retry_dry_run: bool = False) -> bool:
@@ -44,6 +44,45 @@ def record(
     row.detail = detail
     db.commit()
     return row
+
+
+def record_uncovered(
+    db: Session, glpi_ticket_id: int, *, title: str, category: str = "", similarity: float | None = None
+) -> UncoveredTopic:
+    """Enregistre (ou met à jour) un sujet non couvert par la documentation."""
+    row = db.get(UncoveredTopic, glpi_ticket_id)
+    if row is None:
+        row = UncoveredTopic(glpi_ticket_id=glpi_ticket_id)
+        db.add(row)
+    row.title = (title or "").strip()[:255] or f"Ticket {glpi_ticket_id}"
+    row.category = (category or "").strip()[:255]
+    row.similarity = similarity
+    db.commit()
+    return row
+
+
+def uncovered_summary(db: Session, limit: int = 50) -> list[dict]:
+    """Sujets non couverts regroupés par (titre, catégorie), du plus fréquent au moins
+    fréquent : les procédures à écrire en priorité."""
+    from sqlalchemy import func
+
+    key = func.lower(func.trim(UncoveredTopic.title))
+    rows = (
+        db.query(
+            func.min(UncoveredTopic.title),
+            UncoveredTopic.category,
+            func.count(UncoveredTopic.glpi_ticket_id),
+            func.max(UncoveredTopic.created_at),
+        )
+        .group_by(key, UncoveredTopic.category)
+        .order_by(func.count(UncoveredTopic.glpi_ticket_id).desc(), func.min(UncoveredTopic.title))
+        .limit(limit)
+        .all()
+    )
+    return [
+        {"title": t, "category": c, "count": n, "last_seen": last}
+        for t, c, n, last in rows
+    ]
 
 
 def counts_by_status(db: Session) -> dict[str, int]:

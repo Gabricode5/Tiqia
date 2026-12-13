@@ -8,6 +8,10 @@ La passerelle est responsable, en aval, de :
   - apposer la mention AI Act (rag_core.prompt.AI_ASSISTANCE_DISCLOSURE_FR) si la reponse
     part vers le client final,
   - decider quoi faire de low_confidence (ne pas suggerer, suggerer avec avertissement...).
+
+Hors perimetre : si l'appelant fournit `min_similarity`, la couverture documentaire est
+jugee APRES la recherche et AVANT la generation (is_covered). Sujet non couvert => aucun
+appel au LLM de redaction, AnswerResult.out_of_scope=True et suggestion vide.
 """
 from dataclasses import dataclass
 
@@ -29,6 +33,23 @@ class AnswerResult:
     low_confidence: bool
     #: modele de generation effectivement utilise (nom catalogue).
     model: str
+    #: True si la documentation ne couvre pas le sujet (min_similarity) : rien n'a ete genere.
+    out_of_scope: bool = False
+
+    @property
+    def best_match_similarity(self) -> float | None:
+        """Similarite cosinus du meilleur passage (1 - distance), avant reranking."""
+        return None if self.best_match_distance is None else 1.0 - self.best_match_distance
+
+
+def is_covered(best_match_distance: float | None, min_similarity: float) -> bool:
+    """La documentation couvre-t-elle le sujet ? Similarite cosinus du meilleur passage
+    (1 - distance pgvector `<=>`, mesuree avant reranking) >= min_similarity.
+    Aucun passage (base vide) => non couvert. Exactement au seuil => couvert."""
+    if best_match_distance is None:
+        return False
+    # arrondi : 1 - (1 - x) n'est pas toujours exactement x en flottant.
+    return round(1.0 - best_match_distance, 9) >= min_similarity
 
 
 def answer(
@@ -38,12 +59,24 @@ def answer(
     client_overlay: str | None = None,
     embedder=None,
     generator=None,
+    min_similarity: float | None = None,
 ) -> AnswerResult:
-    """embedder / generator injectables pour les tests (sinon resolus via le catalogue)."""
+    """embedder / generator injectables pour les tests (sinon resolus via le catalogue).
+    min_similarity : seuil de couverture documentaire ; None = toujours generer."""
     embedder = embedder or get_embedder()
     generator = generator or get_generator()
 
     ctx = retrieve(db, question, embedder=embedder)
+    if min_similarity is not None and not is_covered(ctx.best_match_distance, min_similarity):
+        return AnswerResult(
+            suggestion="",
+            chunk_ids=ctx.chunk_ids,
+            best_match_distance=ctx.best_match_distance,
+            chunk_count=ctx.chunk_count,
+            low_confidence=True,
+            model=generator.model,
+            out_of_scope=True,
+        )
     prompt = build_prompt(question, ctx.context, client_overlay=client_overlay)
     suggestion = generator.generate(prompt).strip()
 

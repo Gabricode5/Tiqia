@@ -105,6 +105,13 @@ class GlpiClient:
     def get_ticket(self, ticket_id: int) -> dict:
         return self._request("GET", f"Ticket/{ticket_id}")
 
+    def get_category_name(self, category_id: int | None) -> str:
+        """Nom complet d'une catégorie ITIL (« Matériel > Imprimante »), "" si aucune."""
+        if not category_id:
+            return ""
+        item = self._request("GET", f"ITILCategory/{int(category_id)}") or {}
+        return str(item.get("completename") or item.get("name") or "")
+
     def list_tickets(
         self, *, statuses: list[int] | None = None, limit: int | None = None
     ) -> list[dict]:

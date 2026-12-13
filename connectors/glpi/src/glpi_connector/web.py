@@ -24,7 +24,7 @@ from urllib.parse import parse_qs, urlparse
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-from glpi_connector import ai_settings, config, licensing, runtime_config, web_auth
+from glpi_connector import ai_settings, config, licensing, runtime_config, store, web_auth
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -264,7 +264,7 @@ main{max-width:760px;margin:0 auto;padding:32px 20px 64px}h1{font-size:22px;marg
 dl{display:grid;grid-template-columns:200px 1fr;gap:6px 16px;margin:0}dt{color:var(--muted)}dd{margin:0;word-break:break-word}
 label{display:block;margin:12px 0 4px;font-weight:600}textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:13px ui-monospace,monospace}input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
 .radio{display:flex;gap:24px;margin:4px 0 8px;flex-wrap:wrap}.radio label,.check{font-weight:400;display:flex;gap:8px;align-items:center;margin:0}.radio input,.check input{width:auto}
-.hint{color:var(--muted);font-size:13px;margin:4px 0 0}.row{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap;align-items:center}
+.hint{color:var(--muted);font-size:13px;margin:4px 0 0}table.topics{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}table.topics th,table.topics td{text-align:left;padding:8px 6px;border-bottom:1px solid #e3e7ee}table.topics th{color:var(--muted);font-weight:500;font-size:13px}table.topics td.n{text-align:right;font-variant-numeric:tabular-nums}.row{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap;align-items:center}
 button{padding:9px 16px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
 button.secondary{background:transparent;color:var(--accent)}a{color:var(--accent)}.msg{padding:12px 14px;border-radius:6px;margin:0 0 16px;border:1px solid}
 .msg.ok{border-color:var(--ok);color:var(--ok)}.msg.err{border-color:var(--err);color:var(--err)}.topbar{display:flex;justify-content:space-between;align-items:start;gap:16px}
@@ -746,6 +746,7 @@ def _settings_page(*, ok: str = "", error: str = "", ai_draft: ai_settings.AiSet
     with SessionLocal() as db:
         status = ai_settings.get_kb_status(db)
         documents = db.query(func.count(IngestedSource.source)).scalar() or 0
+        topics = store.uncovered_summary(db)
     with RagSession() as rag_db:
         chunks = rag_db.query(func.count(KnowledgeChunk.id)).scalar() or 0
     state_label = {"running": "Indexation en cours…", "error": "Erreur", "idle": "À jour"}.get(status.get("state"), "—")
@@ -782,7 +783,7 @@ def _settings_page(*, ok: str = "", error: str = "", ai_draft: ai_settings.AiSet
 <section><h2>Mise en service</h2>
 <form method='post' action='/reglages/mode'>
 <label class='check'><input type='checkbox' name='write_glpi' value='1'{'' if dry else ' checked'}> Écrire les suggestions dans GLPI (suivi privé, visible des techniciens uniquement)</label>
-<p class='hint'>Décoché : mode à blanc, les suggestions sont seulement préparées. Les tickets déjà traités à blanc ne sont pas repris.</p>
+<p class='hint'>Décoché : mode à blanc, les suggestions sont seulement préparées. En activant l'écriture, les tickets préparés à blanc reçoivent leur suggestion.</p>
 <div class='row'><button type='submit'>Enregistrer</button></div></form></section>
 
 <section><h2>Intelligence artificielle</h2>
@@ -799,8 +800,27 @@ def _settings_page(*, ok: str = "", error: str = "", ai_draft: ai_settings.AiSet
 <section><h2>Documentation</h2>
 <p>{_count_documents()} fichier(s) dans le dossier <code>{e(os.getenv('TIQIA_DOCS_DIR_HOST', './documentation'))}</code> du serveur. Après un ajout, une modification ou une suppression :</p>
 <form method='post' action='/reglages/documentation'><div class='row'><button type='submit'{' disabled' if running else ''}>Resynchroniser maintenant</button></div></form>
-</section>"""
+</section>
+{_uncovered_section(topics)}"""
     return _page("Réglages Tiqia", body, refresh=10 if running else None)
+
+
+def _uncovered_section(topics: list[dict]) -> str:
+    """Sujets des tickets laissés sans suggestion faute de procédure : à documenter."""
+    if not topics:
+        rows = "<p>Aucun pour l'instant : chaque ticket traité correspondait à votre documentation.</p>"
+    else:
+        lines = "".join(
+            f"<tr><td>{e(t['title'])}</td><td>{e(t['category']) or '—'}</td><td class='n'>{t['count']}</td>"
+            f"<td>{t['last_seen'].strftime('%d/%m/%Y') if t['last_seen'] else '—'}</td></tr>"
+            for t in topics
+        )
+        rows = (f"<table class='topics'><thead><tr><th>Sujet</th><th>Catégorie</th><th>Tickets</th>"
+                f"<th>Dernier</th></tr></thead><tbody>{lines}</tbody></table>")
+    return (f"<section><h2>Sujets non couverts par la documentation</h2>"
+            f"<p class='hint'>Tickets laissés sans suggestion : votre documentation ne traitait pas leur sujet "
+            f"(seuil de pertinence {config.RELEVANCE_THRESHOLD:.2f}). Écrivez en priorité une procédure pour les "
+            f"plus fréquents, puis resynchronisez la documentation.</p>{rows}</section>")
 
 
 def _settings_guard(request: Request) -> Response | None:

@@ -26,6 +26,7 @@ class PollStats:
     answered: int = 0
     dry_run: int = 0
     skipped_empty: int = 0
+    out_of_scope: int = 0
     errors: int = 0
     would_post: list[dict] = field(default_factory=list)  # aperçu des suivis en dry-run
 
@@ -41,6 +42,22 @@ def _compose_followup(suggestion: str) -> str:
     if config.AI_DISCLOSURE:
         parts += ["", config.AI_DISCLOSURE]
     return "\n".join(parts).strip()
+
+
+def _category(client: GlpiClient, ticket: dict, cache: dict[int, str]) -> str:
+    """Catégorie du ticket, pour la liste des sujets non couverts. Jamais bloquant."""
+    cid = ticket.get("itilcategories_id")
+    if isinstance(cid, str):          # déjà résolue (expand_dropdowns)
+        return cid if cid != "0" else ""
+    if not cid:
+        return ""
+    if cid not in cache:
+        try:
+            cache[cid] = client.get_category_name(cid)
+        except Exception:  # noqa: BLE001 -- l'absence de catégorie ne doit rien empêcher
+            logger.warning("Catégorie %s illisible dans GLPI.", cid)
+            cache[cid] = ""
+    return cache[cid]
 
 
 def _answer_fn_from_settings(db: Session):
@@ -68,6 +85,7 @@ def _answer_fn_from_settings(db: Session):
             return rag_answer(
                 rag_db, question, client_overlay=config.CLIENT_PROMPT_OVERLAY,
                 embedder=embedder, generator=generator,
+                min_similarity=config.RELEVANCE_THRESHOLD or None,
             )
 
     return answer_fn
@@ -92,6 +110,7 @@ def run_once(
     statuses = statuses if statuses is not None else config.GLPI_TICKET_STATUS_FILTER
 
     tickets = client.list_tickets(statuses=statuses, limit=limit)
+    categories: dict[int, str] = {}
     for ticket in tickets:
         stats.seen += 1
         tid = ticket["id"]
@@ -108,6 +127,21 @@ def run_once(
 
         try:
             result = answer_fn(question)
+            if getattr(result, "out_of_scope", False):
+                # Documentation muette sur ce sujet : on se tait (rien dans GLPI, quel que
+                # soit le mode), on marque le ticket comme traité et on note le sujet.
+                similarity = getattr(result, "best_match_similarity", None)
+                store.record(
+                    db, tid, status="out_of_scope",
+                    detail=None if similarity is None else f"similarité {similarity:.3f}",
+                )
+                store.record_uncovered(
+                    db, tid, title=ticket.get("name") or question[:120],
+                    category=_category(client, ticket, categories), similarity=similarity,
+                )
+                stats.out_of_scope += 1
+                logger.info("Ticket %s hors périmètre de la documentation : aucune suggestion.", tid)
+                continue
             body = _compose_followup(result.suggestion)
         except Exception as exc:  # noqa: BLE001
             logger.exception("Ticket %s : échec génération de la suggestion", tid)
@@ -142,8 +176,8 @@ def run_once(
         stats.answered += 1
 
     logger.info(
-        "Passage terminé : vus=%d déjà=%d répondus=%d dry_run=%d vides=%d erreurs=%d",
-        stats.seen, stats.already_processed, stats.answered, stats.dry_run,
+        "Passage terminé : vus=%d déjà=%d répondus=%d dry_run=%d hors_périmètre=%d vides=%d erreurs=%d",
+        stats.seen, stats.already_processed, stats.answered, stats.dry_run, stats.out_of_scope,
         stats.skipped_empty, stats.errors,
     )
     return stats

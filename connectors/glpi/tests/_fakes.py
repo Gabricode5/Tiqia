@@ -57,10 +57,13 @@ class FakeGlpiHttp:
 
 
 class FakeAnswer:
-    def __init__(self, suggestion, *, chunk_count=1, low_confidence=False):
+    def __init__(self, suggestion, *, chunk_count=1, low_confidence=False, out_of_scope=False,
+                 best_match_similarity=0.9):
         self.suggestion = suggestion
         self.chunk_count = chunk_count
         self.low_confidence = low_confidence
+        self.out_of_scope = out_of_scope
+        self.best_match_similarity = best_match_similarity
         self.model = "fake-generate"
 
 
@@ -97,6 +100,9 @@ class SpyGlpiClient:
 
     def get_ticket(self, ticket_id):
         return next(t for t in self._tickets if t["id"] == ticket_id)
+
+    def get_category_name(self, category_id):
+        return {5: "Matériel > Badge", 7: "Logiciels > SAP"}.get(category_id, "")
 
     def add_followup(self, ticket_id, content, *, is_private):
         if self.raise_on_write:

@@ -269,3 +269,24 @@ def test_renewal_licence_can_be_imported_in_settings(client, issue_licence):
     assert "Licence importée" in r.text and "Hébergée par Tiqia" in r.text
     refused = client.post("/reglages/licence", data={"licence": "faux"})
     assert "Licence refusée" in refused.text
+
+
+def test_settings_list_uncovered_topics_by_frequency(client, issue_licence):
+    from glpi_connector import store
+    from glpi_connector.db import SessionLocal
+    from glpi_connector.models import UncoveredTopic
+
+    with SessionLocal() as db:                  # base partagée avec d'autres tests
+        db.query(UncoveredTopic).delete()
+        db.commit()
+    _full_install(client, issue_licence())
+    assert "Aucun pour l'instant" in client.get("/reglages").text
+    with SessionLocal() as db:
+        store.record_uncovered(db, 300, title="Badge d'accès défaillant", category="Matériel > Badge", similarity=0.63)
+        store.record_uncovered(db, 301, title="Badge d'accès défaillant", category="Matériel > Badge", similarity=0.62)
+        store.record_uncovered(db, 303, title="Problème <SAP>", category="", similarity=0.64)
+    page = client.get("/reglages").text
+    assert "Sujets non couverts par la documentation" in page
+    badge, sap = page.index("Badge d&#x27;accès défaillant"), page.index("Problème &lt;SAP&gt;")
+    assert badge < sap                                          # le plus fréquent d'abord
+    assert "<td class='n'>2</td>" in page and "Matériel &gt; Badge" in page

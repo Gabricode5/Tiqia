@@ -1,5 +1,5 @@
 """Schéma de la base d'état du connecteur."""
-from sqlalchemy import Column, DateTime, Integer, String, Text
+from sqlalchemy import Column, DateTime, Float, Integer, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 
@@ -15,7 +15,7 @@ class ProcessedTicket(Base):
     __tablename__ = "processed_tickets"
 
     glpi_ticket_id = Column(Integer, primary_key=True, autoincrement=False)
-    # answered | dry_run | skipped_empty | error
+    # answered | dry_run | out_of_scope | skipped_empty | error
     status = Column(String(32), nullable=False)
     followup_id = Column(Integer, nullable=True)          # id du ITILFollowup créé (mode réel)
     suggestion_chars = Column(Integer, nullable=True)
@@ -24,6 +24,22 @@ class ProcessedTicket(Base):
         UUID(as_uuid=True), nullable=False, server_default=config.CONNECTOR_TENANT_ID, index=True
     )
     processed_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class UncoveredTopic(Base):
+    """Ticket « hors périmètre » : la documentation ne couvrait pas son sujet, aucune
+    suggestion n'a été déposée. Agrégé dans les réglages (sujets à documenter en priorité)."""
+
+    __tablename__ = "uncovered_topics"
+
+    glpi_ticket_id = Column(Integer, primary_key=True, autoincrement=False)
+    title = Column(String(255), nullable=False)
+    category = Column(String(255), nullable=False, default="")
+    similarity = Column(Float, nullable=True)   # meilleur passage trouvé (pour diagnostic)
+    tenant_id = Column(
+        UUID(as_uuid=True), nullable=False, server_default=config.CONNECTOR_TENANT_ID, index=True
+    )
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
 class GatewaySetting(Base):

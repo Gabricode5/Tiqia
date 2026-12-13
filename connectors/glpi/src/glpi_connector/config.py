@@ -51,6 +51,22 @@ if RESPONSE_MODE != "suggested":
 
 POLL_INTERVAL_SECONDS = int(os.getenv("POLL_INTERVAL_SECONDS", "60"))
 
+
+def _threshold(raw: str) -> float:
+    value = float(raw)
+    if not 0.0 <= value <= 1.0:
+        raise RuntimeError(f"RELEVANCE_THRESHOLD={raw!r} : attendu entre 0 et 1.")
+    return value
+
+
+# Couverture documentaire : similarité cosinus minimale (0-1) entre le ticket et le meilleur
+# passage de la documentation pour rédiger une suggestion. En dessous, le ticket est « hors
+# périmètre » : aucun appel au LLM, rien dans GLPI, sujet listé dans les réglages.
+# 0.70 calibré le 2026-12-13 sur 192 tickets réels avec gemini-embedding-001 (sujets
+# couverts >= 0.711, non couverts <= 0.679). Dépend du modèle d'embedding : à recalibrer
+# si on en change. 0 = toujours rédiger (ancien comportement).
+RELEVANCE_THRESHOLD = _threshold(os.getenv("RELEVANCE_THRESHOLD", "0.70"))
+
 # Clé exigée (en-tête X-Admin-Key) sur /admin/* (audit sécurité 2026-12-05). Absente =
 # routes admin FERMÉES (403) : on ne laisse jamais ces routes ouvertes par défaut.
 GATEWAY_ADMIN_KEY = os.getenv("GATEWAY_ADMIN_KEY", "").strip()
