@@ -65,13 +65,19 @@ def _threshold(raw: str) -> float:
 # L'échelle des similarités dépend du MODÈLE D'EMBEDDING : un seuil calibré pour l'un ne vaut
 # rien pour un autre. D'où un seuil par modèle, mesuré avec
 # `python -m glpi_connector.scripts.calibrer_seuil` sur de vrais tickets.
+#   mistral-embed        : 0.79, calibré le 2026-12-14 sur 194 tickets. Séparation moins
+#                          nette que Gemini : sujets documentés >= 0.807, mais 4 sujets non
+#                          documentés au-dessus (0.802-0.825, 29 tickets) ; #300 badge 0.756
+#                          et #303 SAP 0.780 restent hors périmètre. Plus grand écart
+#                          0.780 -> 0.802.
 #   gemini-embedding-001 : 0.70, calibré le 2026-12-13 sur 192 tickets (couverts >= 0.711,
-#                          non couverts <= 0.679).
+#                          non couverts <= 0.679). Fournisseur retiré de la passerelle.
 # Modèle absent de la table (non calibré, ex. serveur d'IA local) : filtrage DÉSACTIVÉ
 # (toujours rédiger), plutôt qu'un seuil d'un autre modèle qui pourrait tout écarter.
 # RELEVANCE_THRESHOLD (0-1), s'il est défini, s'applique quel que soit le modèle ; 0 =
 # toujours rédiger.
 RELEVANCE_THRESHOLDS: dict[str, float] = {
+    "mistral-embed": 0.79,
     "gemini-embedding-001": 0.70,
 }
 _relevance_override = os.getenv("RELEVANCE_THRESHOLD", "").strip()

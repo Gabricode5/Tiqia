@@ -27,7 +27,7 @@ aucune ligne de RAG — retrieval, reranking, prompt à deux couches, LLM : tout
 | `kb_sync.py` + `scripts/ingest_faq.py` | synchronisation idempotente d'un dossier (.txt/.pdf/.docx) vers la base de connaissances : nouveaux et modifiés indexés, supprimés retirés (registre `ingested_sources`). Lancée à chaque démarrage par le service `gateway-ingest`. |
 | `web.py` | assistant d'installation `/installation` (compte, base, GLPI, IA, documentation : chaque connexion testée avant enregistrement) et page `/reglages` (mot de passe admin, session signée, anti-CSRF, limite d'essais). |
 | `runtime_config.py` | configuration saisie dans le navigateur (fichier JSON sur le volume `tiqia-config`), prime sur l'environnement ; bascule vers le PostgreSQL du client. |
-| `ai_settings.py` | IA choisie après installation : API (Mistral, Gemini) ou serveur IA local du client (compatible OpenAI) ; réindexation automatique si le modèle d'embedding change. |
+| `ai_settings.py` | IA choisie après installation : API européenne (Mistral) ou serveur IA local du client (compatible OpenAI) ; réindexation automatique si le modèle d'embedding change. |
 | `licensing.py` | licence signée Ed25519 vérifiée hors ligne (clé publique embarquée, non surchargeable), délai de grâce de 15 jours ; sans licence valide, aucun ticket n'est traité. |
 | `licence_admin.py` | outil éditeur : `keygen`, `emettre`, `verifier` (clé privée hors dépôt). |
 | `preinstall.py` | installateur web lancé par `install.sh` avant le logiciel (étapes licence et emplacement). |

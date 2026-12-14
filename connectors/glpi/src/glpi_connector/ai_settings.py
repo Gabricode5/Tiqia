@@ -1,15 +1,19 @@
 """Réglages de l'IA, choisis APRÈS l'installation (page /reglages).
 
 Deux modes :
-  - "api"   : fournisseur cloud (Mistral, Gemini), clé API du client ;
+  - "api"   : fournisseur cloud européen (Mistral), clé API du client ;
   - "local" : le SERVEUR D'IA DU CLIENT (Ollama, vLLM, LM Studio... API compatible OpenAI),
               joint par son adresse. Aucune donnée ne quitte alors le réseau du client.
 
 Les réglages saisis dans le navigateur (fichier de configuration, cf. runtime_config)
 priment sur le .env. Sans
 réglage enregistré, on retombe sur les variables d'environnement historiques
-(MISTRAL_API_KEY / GEMINI_API_KEY + RAG_*_MODEL) pour que les installations existantes
-continuent de tourner sans rien toucher.
+(MISTRAL_API_KEY + RAG_*_MODEL) pour que les installations existantes continuent de
+tourner sans rien toucher.
+
+Promesse « IA européenne » : seuls les fournisseurs de API_PROVIDERS sont acceptés. Gemini
+(Google) a été retiré le 2026-12-14 ; un réglage Gemini encore enregistré est refusé
+(AiNotConfigured) jusqu'au choix de Mistral ou d'un serveur local.
 
 Changer de modèle d'embedding rend la base vectorielle incompatible (dimension et espace
 différents) : ensure_index_matches la vide et force une réindexation complète.
@@ -34,7 +38,6 @@ MODE_LOCAL = "local"
 API_PROVIDERS = {
     # fournisseur : (modèle de génération par défaut, modèle d'embedding par défaut)
     "mistral": ("mistral-small-latest", "mistral-embed"),
-    "gemini": ("gemini-3.5-flash-lite", "gemini-embedding-001"),
 }
 LOCAL_DEFAULT_URL = "http://host.docker.internal:11434/v1"
 
@@ -50,7 +53,7 @@ class AiNotConfigured(RuntimeError):
 @dataclass
 class AiSettings:
     mode: str = ""                      # "api" | "local" | "" (non configuré)
-    provider: str = ""                  # mode api : "mistral" | "gemini"
+    provider: str = ""                  # mode api : une clé de API_PROVIDERS
     api_key: str = ""                   # mode api
     local_url: str = ""                 # mode local : ex. http://serveur-ia:11434/v1
     local_api_key: str = ""             # mode local, facultatif (vLLM avec --api-key...)
@@ -62,7 +65,7 @@ class AiSettings:
     @property
     def configured(self) -> bool:
         if self.mode == MODE_API:
-            return bool(self.provider and self.api_key and self.generation_model and self.embedding_model)
+            return bool(self.provider in API_PROVIDERS and self.api_key and self.generation_model and self.embedding_model)
         if self.mode == MODE_LOCAL:
             return bool(self.local_url and self.generation_model and self.embedding_model and self.embedding_dimension)
         return False
@@ -136,6 +139,11 @@ def save_ai_settings(settings: AiSettings) -> None:
 # --- Construction ----------------------------------------------------------------
 def build_ai(settings: AiSettings, *, timeout: float | None = None):
     """Retourne (embedder, generator) rag_core, ou lève AiNotConfigured."""
+    if settings.mode == MODE_API and settings.provider and settings.provider not in API_PROVIDERS:
+        raise AiNotConfigured(
+            f"Le fournisseur {settings.provider} n'est plus pris en charge : choisissez Mistral "
+            "ou un serveur d'IA local sur la page /reglages."
+        )
     if not settings.configured:
         raise AiNotConfigured("IA non configurée : rendez-vous sur la page /reglages.")
     from rag_core.llm.factory import build_embedder, build_generator

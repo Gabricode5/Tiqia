@@ -12,7 +12,7 @@ suggestion de réponse en suivi privé, que vos techniciens relisent avant d'env
   externe, puis ajouter un client API (vous obtenez l'**App-Token**).
 - Un compte GLPI pour Tiqia : *Préférences › Clés d'accès distant* pour générer son
   **jeton d'API**. Il doit pouvoir lire les tickets et ajouter des suivis.
-- Votre choix d'IA : une clé **Mistral** ou **Google Gemini**, ou l'adresse de **votre
+- Votre choix d'IA : une clé **Mistral** (fournisseur européen), ou l'adresse de **votre
   serveur d'IA local** (Ollama, vLLM, LM Studio…), si aucune donnée ne doit sortir de votre
   réseau.
 

@@ -341,7 +341,6 @@ def _glpi_fields(glpi: dict) -> str:
 
 def _ai_fields(shown: ai_settings.AiSettings, current: ai_settings.AiSettings) -> str:
     mode = shown.mode or ai_settings.MODE_API
-    provider = shown.provider if shown.mode == ai_settings.MODE_API and shown.provider else "mistral"
     blocks = []
     for prov, (default_gen, default_emb) in ai_settings.API_PROVIDERS.items():
         mine = shown.mode == ai_settings.MODE_API and shown.provider == prov
@@ -361,7 +360,7 @@ def _ai_fields(shown: ai_settings.AiSettings, current: ai_settings.AiSettings) -
 <div id='mode-api'>
 <p class='hint'>Le texte des tickets et les extraits de documentation utiles sont envoyés au fournisseur.</p>
 <label for='provider'>Fournisseur</label>
-<select id='provider' name='provider'><option value='mistral'{' selected' if provider == 'mistral' else ''}>Mistral (UE)</option><option value='gemini'{' selected' if provider == 'gemini' else ''}>Google Gemini</option></select>
+<select id='provider' name='provider'><option value='mistral' selected>Mistral (UE)</option></select>
 <label for='api_key'>Clé API</label><input id='api_key' name='api_key' type='password' autocomplete='off' placeholder='{'•••••••• (enregistrée, laisser vide pour la conserver)' if current.api_key else ''}'>
 {''.join(blocks)}
 </div>

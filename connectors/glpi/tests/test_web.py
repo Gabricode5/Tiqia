@@ -290,3 +290,17 @@ def test_settings_list_uncovered_topics_by_frequency(client, issue_licence):
     badge, sap = page.index("Badge d&#x27;accès défaillant"), page.index("Problème &lt;SAP&gt;")
     assert badge < sap                                          # le plus fréquent d'abord
     assert "<td class='n'>2</td>" in page and "Matériel &gt; Badge" in page
+
+
+def test_gemini_is_not_offered_nor_accepted(client, issue_licence):
+    """IA européenne : Gemini n'apparaît plus dans le formulaire et un envoi forgé est refusé."""
+    assert _account(client, issue_licence()).status_code == 303
+    assert client.post("/installation/base", data={"db_mode": "bundled"}).status_code == 303
+    assert client.post("/installation/glpi", data={
+        "glpi_url": "http://localhost:8080", "app_token": "app", "user_token": "user",
+    }).status_code == 303
+    page = client.get("/installation")
+    assert "Mistral (UE)" in page.text and "Gemini" not in page.text and "gemini" not in page.text
+    r = client.post("/installation/ia", data={"mode": "api", "provider": "gemini", "api_key": "g-key"})
+    assert "ai" not in runtime_config.load()
+    assert "Fournisseur inconnu" in r.text or r.status_code == 303

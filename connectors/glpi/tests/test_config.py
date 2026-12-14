@@ -67,3 +67,13 @@ def test_relevance_threshold_env(monkeypatch):
     finally:
         monkeypatch.delenv("RELEVANCE_THRESHOLD", raising=False)
         importlib.reload(config)
+
+
+def test_every_api_provider_has_a_calibrated_threshold():
+    """Chaque modèle de recherche proposé par API a son seuil mesuré : sans lui, le filtrage
+    hors périmètre serait silencieusement désactivé."""
+    from glpi_connector import ai_settings
+
+    for _gen, embedding_model in ai_settings.API_PROVIDERS.values():
+        assert 0 < config.RELEVANCE_THRESHOLDS[embedding_model] < 1
+    assert config.RELEVANCE_THRESHOLDS["mistral-embed"] == 0.79

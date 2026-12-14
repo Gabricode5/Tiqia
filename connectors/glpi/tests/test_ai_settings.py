@@ -21,13 +21,37 @@ def test_not_configured_without_env_nor_file(monkeypatch):
 
 def test_env_fallback_keeps_existing_installations_running(monkeypatch):
     _clear_llm_env(monkeypatch)
+    monkeypatch.setenv("MISTRAL_API_KEY", "m-key")
+    monkeypatch.setenv("RAG_GENERATION_MODEL", "mistral-large-latest")
+    s = ai_settings.load_ai_settings()
+    assert (s.mode, s.provider, s.source) == ("api", "mistral", "env")
+    embedder, generator = ai_settings.build_ai(s)
+    assert embedder.dimension == 1024 and generator.model == "mistral-large-latest"
+
+
+def test_gemini_env_is_ignored(monkeypatch):
+    """IA européenne : une clé Gemini dans le .env ne configure plus rien."""
+    _clear_llm_env(monkeypatch)
     monkeypatch.setenv("GEMINI_API_KEY", "g-key")
     monkeypatch.setenv("RAG_GENERATION_MODEL", "gemini-3.5-flash-lite")
     monkeypatch.setenv("RAG_EMBEDDING_MODEL", "gemini-embedding-001")
     s = ai_settings.load_ai_settings()
-    assert (s.mode, s.provider, s.source) == ("api", "gemini", "env")
-    embedder, generator = ai_settings.build_ai(s)
-    assert embedder.dimension == 1536 and generator.model == "gemini-3.5-flash-lite"
+    assert not s.configured and s.source == "none"
+
+
+def test_saved_gemini_settings_are_refused(monkeypatch):
+    """Réglage Gemini enregistré avant son retrait : la passerelle s'arrête de traiter et
+    demande un autre choix, au lieu d'appeler Google."""
+    _clear_llm_env(monkeypatch)
+    ai_settings.save_ai_settings(AiSettings(
+        mode="api", provider="gemini", api_key="g-key",
+        generation_model="gemini-3.5-flash-lite", embedding_model="gemini-embedding-001",
+    ))
+    s = ai_settings.load_ai_settings()
+    assert s.source == "page" and not s.configured
+    with pytest.raises(ai_settings.AiNotConfigured, match="plus pris en charge"):
+        ai_settings.build_ai(s)
+    assert list(ai_settings.API_PROVIDERS) == ["mistral"]
 
 
 def test_web_settings_override_env(monkeypatch):
