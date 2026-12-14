@@ -164,16 +164,15 @@ def ensure_index_matches(rag_db: Session, state_db: Session, signature: str, dim
     Installation existante sans signature : on l'adopte si la dimension correspond.
     """
     stored = _get(state_db, KEY_KB_SIGNATURE)
-    if stored == signature:
+    foreign = sum(n for dim, n in vector_dimensions(rag_db).items() if dim != dimension)
+    if stored == signature and not foreign:
         return False
-    if stored is None:
-        current = rag_db.execute(text("SELECT vector_dims(embedding) FROM knowledge_chunk LIMIT 1")).scalar()
-        if current is None or current == dimension:
-            _set(state_db, KEY_KB_SIGNATURE, signature)
-            return False
+    if stored is None and not foreign:   # installation antérieure aux signatures : adoptée
+        _set(state_db, KEY_KB_SIGNATURE, signature)
+        return False
     logger.warning(
-        "Modèle d'embedding changé (%s -> %s) : la base de connaissances est vidée et sera réindexée.",
-        stored, signature,
+        "Modèle d'embedding changé (%s -> %s, %d vecteur(s) d'une autre dimension) : la base de "
+        "connaissances est vidée et sera réindexée.", stored, signature, foreign,
     )
     rag_db.execute(text("TRUNCATE TABLE knowledge_chunk RESTART IDENTITY"))
     # Colonne sans dimension figée (cf. rag_core.models) : nécessaire pour les bases
@@ -184,6 +183,15 @@ def ensure_index_matches(rag_db: Session, state_db: Session, signature: str, dim
     state_db.commit()
     _set(state_db, KEY_KB_SIGNATURE, signature)
     return True
+
+
+def vector_dimensions(rag_db: Session) -> dict[int, int]:
+    """{dimension: nombre de passages} de la base vectorielle. Une base saine n'a qu'une
+    dimension, celle du modèle courant : en voir deux = vecteurs d'un autre modèle."""
+    rows = rag_db.execute(
+        text("SELECT vector_dims(embedding), count(*) FROM knowledge_chunk GROUP BY 1")
+    ).all()
+    return {int(dim): int(n) for dim, n in rows}
 
 
 def get_kb_status(db: Session) -> dict:

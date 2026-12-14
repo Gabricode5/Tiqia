@@ -41,3 +41,29 @@ def test_response_mode_guard_rejects_non_suggested(monkeypatch):
     finally:
         monkeypatch.delenv("RESPONSE_MODE", raising=False)
         importlib.reload(config)
+
+
+def test_relevance_threshold_is_per_embedding_model(monkeypatch):
+    """Un seuil calibré pour un modèle ne s'applique jamais à un autre (échelles différentes)."""
+    monkeypatch.setattr(config, "RELEVANCE_THRESHOLD", None)
+    monkeypatch.setattr(config, "RELEVANCE_THRESHOLDS", {"gemini-embedding-001": 0.70, "mistral-embed": 0.8})
+    assert config.relevance_threshold("gemini-embedding-001") == 0.70
+    assert config.relevance_threshold("mistral-embed") == 0.8
+    assert config.relevance_threshold("bge-m3") == 0.0          # non calibré : pas de filtrage
+    monkeypatch.setattr(config, "RELEVANCE_THRESHOLD", 0.55)    # RELEVANCE_THRESHOLD défini
+    assert config.relevance_threshold("mistral-embed") == 0.55
+    assert config.relevance_threshold("bge-m3") == 0.55
+
+
+def test_relevance_threshold_env(monkeypatch):
+    try:
+        monkeypatch.delenv("RELEVANCE_THRESHOLD", raising=False)
+        assert importlib.reload(config).RELEVANCE_THRESHOLD is None
+        monkeypatch.setenv("RELEVANCE_THRESHOLD", "0")
+        assert importlib.reload(config).relevance_threshold("gemini-embedding-001") == 0.0
+        monkeypatch.setenv("RELEVANCE_THRESHOLD", "1.5")
+        with pytest.raises(RuntimeError, match="RELEVANCE_THRESHOLD"):
+            importlib.reload(config)
+    finally:
+        monkeypatch.delenv("RELEVANCE_THRESHOLD", raising=False)
+        importlib.reload(config)

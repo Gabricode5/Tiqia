@@ -801,12 +801,18 @@ def _settings_page(*, ok: str = "", error: str = "", ai_draft: ai_settings.AiSet
 <p>{_count_documents()} fichier(s) dans le dossier <code>{e(os.getenv('TIQIA_DOCS_DIR_HOST', './documentation'))}</code> du serveur. Après un ajout, une modification ou une suppression :</p>
 <form method='post' action='/reglages/documentation'><div class='row'><button type='submit'{' disabled' if running else ''}>Resynchroniser maintenant</button></div></form>
 </section>
-{_uncovered_section(topics)}"""
+{_uncovered_section(topics, current.embedding_model)}"""
     return _page("Réglages Tiqia", body, refresh=10 if running else None)
 
 
-def _uncovered_section(topics: list[dict]) -> str:
+def _uncovered_section(topics: list[dict], embedding_model: str = "") -> str:
     """Sujets des tickets laissés sans suggestion faute de procédure : à documenter."""
+    threshold = config.relevance_threshold(embedding_model)
+    if threshold:
+        rule = f"(seuil de pertinence {threshold:.2f})"
+    else:
+        rule = ("(filtrage désactivé : aucun seuil n'est calibré pour le modèle de recherche "
+                f"{embedding_model or 'actuel'}, chaque ticket reçoit une suggestion)")
     if not topics:
         rows = "<p>Aucun pour l'instant : chaque ticket traité correspondait à votre documentation.</p>"
     else:
@@ -819,7 +825,7 @@ def _uncovered_section(topics: list[dict]) -> str:
                 f"<th>Dernier</th></tr></thead><tbody>{lines}</tbody></table>")
     return (f"<section><h2>Sujets non couverts par la documentation</h2>"
             f"<p class='hint'>Tickets laissés sans suggestion : votre documentation ne traitait pas leur sujet "
-            f"(seuil de pertinence {config.RELEVANCE_THRESHOLD:.2f}). Écrivez en priorité une procédure pour les "
+            f"{rule}. Écrivez en priorité une procédure pour les "
             f"plus fréquents, puis resynchronisez la documentation.</p>{rows}</section>")
 
 

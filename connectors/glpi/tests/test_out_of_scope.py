@@ -105,10 +105,56 @@ def test_production_answer_fn_passes_threshold(db, monkeypatch):
     monkeypatch.setattr(rag_core.pipeline, "answer", fake_answer)
     monkeypatch.setattr(config, "RELEVANCE_THRESHOLD", 0.7)
     monkeypatch.setattr("rag_core.db.SessionLocal", lambda: _NullSession())
+    monkeypatch.setattr(poller, "_knowledge_base_empty", lambda: False)
 
     fn = poller._answer_fn_from_settings(db)
     fn("question")
     assert seen["min_similarity"] == 0.7
+
+
+def _production_fn(db, monkeypatch, *, embedding_model="mistral-embed", empty=False):
+    import rag_core.pipeline
+
+    from glpi_connector import ai_settings
+
+    seen = {}
+
+    def fake_answer(_db, _question, **kwargs):
+        seen.update(kwargs)
+        return FakeAnswer("x")
+
+    settings = ai_settings.AiSettings(mode="api", provider="mistral", api_key="k",
+                                      generation_model="mistral-small-latest", embedding_model=embedding_model)
+    monkeypatch.setattr(ai_settings, "load_ai_settings", lambda *_a: settings)
+    monkeypatch.setattr(ai_settings, "build_ai", lambda _s: (type("E", (), {"dimension": 3})(), object()))
+    monkeypatch.setattr(ai_settings, "index_ready", lambda *_a: True)
+    monkeypatch.setattr(ai_settings, "embedding_signature", lambda *_a: "sig")
+    monkeypatch.setattr(rag_core.pipeline, "answer", fake_answer)
+    monkeypatch.setattr("rag_core.db.SessionLocal", lambda: _NullSession())
+    monkeypatch.setattr(poller, "_knowledge_base_empty", lambda: empty)
+    return poller._answer_fn_from_settings(db), seen
+
+
+def test_production_threshold_follows_embedding_model(db, monkeypatch):
+    """Le seuil appliqué est celui du modèle d'embedding courant ; non calibré = pas de filtre."""
+    monkeypatch.setattr(config, "RELEVANCE_THRESHOLD", None)
+    monkeypatch.setattr(config, "RELEVANCE_THRESHOLDS", {"mistral-embed": 0.8, "gemini-embedding-001": 0.7})
+    fn, seen = _production_fn(db, monkeypatch, embedding_model="mistral-embed")
+    fn("q")
+    assert seen["min_similarity"] == 0.8
+    fn, seen = _production_fn(db, monkeypatch, embedding_model="modele-local-non-calibre")
+    fn("q")
+    assert seen["min_similarity"] is None
+
+
+def test_empty_knowledge_base_holds_tickets(db, monkeypatch):
+    """Base vide (réindexation ratée, crédit IA épuisé...) : aucun ticket n'est déclaré hors
+    périmètre à tort ; ils restent en attente et seront traités une fois la base reconstruite."""
+    fn, _seen = _production_fn(db, monkeypatch, empty=True)
+    assert fn is None
+    monkeypatch.setattr(poller, "_answer_fn_from_settings", lambda _db: None)
+    stats = run_once(db, SpyGlpiClient(TICKETS, raise_on_write=True), dry_run=False, statuses=[1])
+    assert stats.seen == 0 and db.query(ProcessedTicket).count() == 0
 
 
 class _NullSession:

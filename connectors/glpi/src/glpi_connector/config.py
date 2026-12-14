@@ -62,10 +62,27 @@ def _threshold(raw: str) -> float:
 # Couverture documentaire : similarité cosinus minimale (0-1) entre le ticket et le meilleur
 # passage de la documentation pour rédiger une suggestion. En dessous, le ticket est « hors
 # périmètre » : aucun appel au LLM, rien dans GLPI, sujet listé dans les réglages.
-# 0.70 calibré le 2026-12-13 sur 192 tickets réels avec gemini-embedding-001 (sujets
-# couverts >= 0.711, non couverts <= 0.679). Dépend du modèle d'embedding : à recalibrer
-# si on en change. 0 = toujours rédiger (ancien comportement).
-RELEVANCE_THRESHOLD = _threshold(os.getenv("RELEVANCE_THRESHOLD", "0.70"))
+# L'échelle des similarités dépend du MODÈLE D'EMBEDDING : un seuil calibré pour l'un ne vaut
+# rien pour un autre. D'où un seuil par modèle, mesuré avec
+# `python -m glpi_connector.scripts.calibrer_seuil` sur de vrais tickets.
+#   gemini-embedding-001 : 0.70, calibré le 2026-12-13 sur 192 tickets (couverts >= 0.711,
+#                          non couverts <= 0.679).
+# Modèle absent de la table (non calibré, ex. serveur d'IA local) : filtrage DÉSACTIVÉ
+# (toujours rédiger), plutôt qu'un seuil d'un autre modèle qui pourrait tout écarter.
+# RELEVANCE_THRESHOLD (0-1), s'il est défini, s'applique quel que soit le modèle ; 0 =
+# toujours rédiger.
+RELEVANCE_THRESHOLDS: dict[str, float] = {
+    "gemini-embedding-001": 0.70,
+}
+_relevance_override = os.getenv("RELEVANCE_THRESHOLD", "").strip()
+RELEVANCE_THRESHOLD: float | None = _threshold(_relevance_override) if _relevance_override else None
+
+
+def relevance_threshold(embedding_model: str) -> float:
+    """Seuil de couverture documentaire pour ce modèle d'embedding (0 = pas de filtrage)."""
+    if RELEVANCE_THRESHOLD is not None:
+        return RELEVANCE_THRESHOLD
+    return RELEVANCE_THRESHOLDS.get(embedding_model, 0.0)
 
 # Clé exigée (en-tête X-Admin-Key) sur /admin/* (audit sécurité 2026-12-05). Absente =
 # routes admin FERMÉES (403) : on ne laisse jamais ces routes ouvertes par défaut.

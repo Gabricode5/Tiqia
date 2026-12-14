@@ -60,6 +60,14 @@ def _category(client: GlpiClient, ticket: dict, cache: dict[int, str]) -> str:
     return cache[cid]
 
 
+def _knowledge_base_empty() -> bool:
+    from rag_core.db import SessionLocal as RagSession
+    from sqlalchemy import text
+
+    with RagSession() as rag_db:
+        return not rag_db.execute(text("SELECT EXISTS (SELECT 1 FROM knowledge_chunk)")).scalar()
+
+
 def _answer_fn_from_settings(db: Session):
     """answer_fn de production, construite à partir des réglages IA courants (page
     /reglages, sinon .env). Retourne None si l'IA n'est pas prête : le passage est alors
@@ -79,13 +87,18 @@ def _answer_fn_from_settings(db: Session):
     if not ai_settings.index_ready(db, ai_settings.embedding_signature(settings, embedder.dimension)):
         logger.info("Base de connaissances en cours d'indexation : tickets mis en attente.")
         return None
+    if _knowledge_base_empty():
+        # Réindexation ratée (IA injoignable, crédit épuisé...) ou documentation pas encore
+        # déposée : sans base, chaque ticket serait déclaré hors périmètre DÉFINITIVEMENT.
+        logger.warning("Aucune documentation indexée : tickets mis en attente (voir /reglages).")
+        return None
+    min_similarity = config.relevance_threshold(settings.embedding_model) or None
 
     def answer_fn(question: str):
         with RagSession() as rag_db:
             return rag_answer(
                 rag_db, question, client_overlay=config.CLIENT_PROMPT_OVERLAY,
-                embedder=embedder, generator=generator,
-                min_similarity=config.RELEVANCE_THRESHOLD or None,
+                embedder=embedder, generator=generator, min_similarity=min_similarity,
             )
 
     return answer_fn

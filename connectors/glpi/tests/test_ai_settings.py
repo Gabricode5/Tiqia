@@ -117,3 +117,41 @@ def test_model_change_resets_base_and_registry(dbs):
     assert _count(rag_db) == 0
     assert state_db.query(IngestedSource).count() == 0   # tout sera réindexé
     assert ai_settings.index_ready(state_db, "mistral:mistral-embed:1024")
+
+
+def test_same_signature_with_foreign_vectors_is_reset(dbs):
+    """Signature à jour mais vecteurs d'un autre modèle (ex. ancien script d'ingestion) :
+    la base est vidée, jamais mélangée."""
+    rag_db, state_db = dbs
+    ai_settings.ensure_index_matches(rag_db, state_db, "mistral:mistral-embed:1024", 1024)
+    _add_chunk(rag_db, 1024)
+    _add_chunk(rag_db, 1536)
+    assert ai_settings.vector_dimensions(rag_db) == {1024: 1, 1536: 1}
+    assert ai_settings.ensure_index_matches(rag_db, state_db, "mistral:mistral-embed:1024", 1024) is True
+    assert ai_settings.vector_dimensions(rag_db) == {}
+
+
+def test_mistral_settings_never_build_gemini(monkeypatch):
+    """« Mistral UE » : avec Mistral choisi, ni l'embedding ni la rédaction ne passent par Gemini,
+    même si une clé Gemini traîne dans l'environnement."""
+    from rag_core.llm.gemini import GeminiProvider
+    from rag_core.llm.mistral import MistralProvider
+
+    _clear_llm_env(monkeypatch)
+    monkeypatch.setenv("MISTRAL_API_KEY", "m-key")
+    monkeypatch.setenv("GEMINI_API_KEY", "g-key")
+    monkeypatch.setattr(GeminiProvider, "__init__", lambda *_a, **_k: pytest.fail("Gemini instancié"))
+    s = ai_settings.load_ai_settings()
+    assert (s.provider, s.generation_model, s.embedding_model) == ("mistral", "mistral-small-latest", "mistral-embed")
+    embedder, generator = ai_settings.build_ai(s)
+    assert isinstance(embedder.provider, MistralProvider) and isinstance(generator.provider, MistralProvider)
+    assert embedder.dimension == 1024
+
+
+def test_knowledge_base_empty_probe(dbs):
+    from glpi_connector import poller
+
+    rag_db, _state_db = dbs
+    assert poller._knowledge_base_empty() is True
+    _add_chunk(rag_db, 1024)
+    assert poller._knowledge_base_empty() is False
