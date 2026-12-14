@@ -93,12 +93,14 @@ def _answer_fn_from_settings(db: Session):
         logger.warning("Aucune documentation indexée : tickets mis en attente (voir /reglages).")
         return None
     min_similarity = config.relevance_threshold(settings.embedding_model) or None
+    judge_below = config.relevance_judge_below(settings.embedding_model)
 
     def answer_fn(question: str):
         with RagSession() as rag_db:
             return rag_answer(
                 rag_db, question, client_overlay=config.CLIENT_PROMPT_OVERLAY,
                 embedder=embedder, generator=generator, min_similarity=min_similarity,
+                judge_below=judge_below,
             )
 
     return answer_fn
@@ -144,10 +146,10 @@ def run_once(
                 # Documentation muette sur ce sujet : on se tait (rien dans GLPI, quel que
                 # soit le mode), on marque le ticket comme traité et on note le sujet.
                 similarity = getattr(result, "best_match_similarity", None)
-                store.record(
-                    db, tid, status="out_of_scope",
-                    detail=None if similarity is None else f"similarité {similarity:.3f}",
-                )
+                detail = None if similarity is None else f"similarité {similarity:.3f}"
+                if getattr(result, "relevance_judged", None) is False:
+                    detail = f"{detail}, procédure jugée hors sujet par l'IA"
+                store.record(db, tid, status="out_of_scope", detail=detail)
                 store.record_uncovered(
                     db, tid, title=ticket.get("name") or question[:120],
                     category=_category(client, ticket, categories), similarity=similarity,

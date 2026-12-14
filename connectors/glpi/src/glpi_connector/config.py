@@ -65,11 +65,13 @@ def _threshold(raw: str) -> float:
 # L'échelle des similarités dépend du MODÈLE D'EMBEDDING : un seuil calibré pour l'un ne vaut
 # rien pour un autre. D'où un seuil par modèle, mesuré avec
 # `python -m glpi_connector.scripts.calibrer_seuil` sur de vrais tickets.
-#   mistral-embed        : 0.79, calibré le 2026-12-14 sur 194 tickets. Séparation moins
-#                          nette que Gemini : sujets documentés >= 0.807, mais 4 sujets non
-#                          documentés au-dessus (0.802-0.825, 29 tickets) ; #300 badge 0.756
-#                          et #303 SAP 0.780 restent hors périmètre. Plus grand écart
-#                          0.780 -> 0.802.
+#   mistral-embed        : plancher 0.76 + zone grise jusqu'à 0.83 (cf. ci-dessous),
+#                          calibré le 2026-12-14 sur 194 tickets. Les scores Mistral sont
+#                          tassés (0.75-0.92) : documentés >= 0.807, mais des sujets non
+#                          documentés jusqu'à 0.825 ; un seuil seul ne les sépare pas.
+#                          Avec la zone grise (verdict à température 0, stable sur 3
+#                          passages) : faux positifs 30 -> 8 tickets (seul « accès dossier
+#                          RH » passe, cas limite), aucun sujet documenté perdu.
 #   gemini-embedding-001 : 0.70, calibré le 2026-12-13 sur 192 tickets (couverts >= 0.711,
 #                          non couverts <= 0.679). Fournisseur retiré de la passerelle.
 # Modèle absent de la table (non calibré, ex. serveur d'IA local) : filtrage DÉSACTIVÉ
@@ -77,8 +79,16 @@ def _threshold(raw: str) -> float:
 # RELEVANCE_THRESHOLD (0-1), s'il est défini, s'applique quel que soit le modèle ; 0 =
 # toujours rédiger.
 RELEVANCE_THRESHOLDS: dict[str, float] = {
-    "mistral-embed": 0.79,
+    "mistral-embed": 0.76,
     "gemini-embedding-001": 0.70,
+}
+# Zone grise [plancher, borne) : score ambigu => un appel court au modèle de rédaction
+# (OUI/NON : la procédure trouvée répond-elle au ticket ?) avant de rédiger. Au-dessus de
+# la borne, rédaction directe ; en dessous du plancher, hors périmètre sans appel. Limitée
+# aux modèles dont les scores se chevauchent. Désactivée si RELEVANCE_THRESHOLD est défini
+# (seuil unique imposé).
+RELEVANCE_JUDGE_BELOW: dict[str, float] = {
+    "mistral-embed": 0.83,
 }
 _relevance_override = os.getenv("RELEVANCE_THRESHOLD", "").strip()
 RELEVANCE_THRESHOLD: float | None = _threshold(_relevance_override) if _relevance_override else None
@@ -89,6 +99,15 @@ def relevance_threshold(embedding_model: str) -> float:
     if RELEVANCE_THRESHOLD is not None:
         return RELEVANCE_THRESHOLD
     return RELEVANCE_THRESHOLDS.get(embedding_model, 0.0)
+
+
+def relevance_judge_below(embedding_model: str) -> float | None:
+    """Borne haute de la zone grise pour ce modèle, None = pas de contrôle par le modèle."""
+    if RELEVANCE_THRESHOLD is not None:
+        return None
+    upper = RELEVANCE_JUDGE_BELOW.get(embedding_model)
+    floor = RELEVANCE_THRESHOLDS.get(embedding_model, 0.0)
+    return upper if upper is not None and floor and upper > floor else None
 
 # Clé exigée (en-tête X-Admin-Key) sur /admin/* (audit sécurité 2026-12-05). Absente =
 # routes admin FERMÉES (403) : on ne laisse jamais ces routes ouvertes par défaut.

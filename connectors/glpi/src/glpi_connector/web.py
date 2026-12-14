@@ -807,7 +807,11 @@ def _settings_page(*, ok: str = "", error: str = "", ai_draft: ai_settings.AiSet
 def _uncovered_section(topics: list[dict], embedding_model: str = "") -> str:
     """Sujets des tickets laissés sans suggestion faute de procédure : à documenter."""
     threshold = config.relevance_threshold(embedding_model)
-    if threshold:
+    judge_below = config.relevance_judge_below(embedding_model)
+    if threshold and judge_below:
+        rule = (f"(seuil de pertinence {threshold:.2f} ; entre {threshold:.2f} et {judge_below:.2f}, "
+                "l'IA vérifie d'abord que la procédure trouvée répond bien au ticket)")
+    elif threshold:
         rule = f"(seuil de pertinence {threshold:.2f})"
     else:
         rule = ("(filtrage désactivé : aucun seuil n'est calibré pour le modèle de recherche "

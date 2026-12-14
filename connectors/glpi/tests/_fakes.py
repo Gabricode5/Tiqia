@@ -58,12 +58,13 @@ class FakeGlpiHttp:
 
 class FakeAnswer:
     def __init__(self, suggestion, *, chunk_count=1, low_confidence=False, out_of_scope=False,
-                 best_match_similarity=0.9):
+                 best_match_similarity=0.9, relevance_judged=None):
         self.suggestion = suggestion
         self.chunk_count = chunk_count
         self.low_confidence = low_confidence
         self.out_of_scope = out_of_scope
         self.best_match_similarity = best_match_similarity
+        self.relevance_judged = relevance_judged
         self.model = "fake-generate"
 
 

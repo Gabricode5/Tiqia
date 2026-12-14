@@ -79,9 +79,11 @@ class GeminiProvider(LLMProvider):
             raise last_error
         raise RuntimeError("Requete Gemini invalide")
 
-    def generate(self, prompt: str, *, model: str, timeout: float) -> str:
+    def generate(self, prompt: str, *, model: str, timeout: float, temperature: float | None = None) -> str:
         url = f"{self._api_url}/models/{model}:generateContent"
         payload = {"contents": [{"parts": [{"text": prompt}]}]}
+        if temperature is not None:
+            payload["generationConfig"] = {"temperature": temperature}
         response = self._post_with_retry(url, payload, timeout=timeout)
         data = response.json()
         text = _extract_text(data.get("candidates"))

@@ -76,4 +76,13 @@ def test_every_api_provider_has_a_calibrated_threshold():
 
     for _gen, embedding_model in ai_settings.API_PROVIDERS.values():
         assert 0 < config.RELEVANCE_THRESHOLDS[embedding_model] < 1
-    assert config.RELEVANCE_THRESHOLDS["mistral-embed"] == 0.79
+    assert config.RELEVANCE_THRESHOLDS["mistral-embed"] == 0.76
+    assert config.relevance_judge_below("mistral-embed") == 0.83
+
+
+def test_gray_zone_policy(monkeypatch):
+    monkeypatch.setattr(config, "RELEVANCE_THRESHOLD", None)
+    assert config.relevance_judge_below("gemini-embedding-001") is None   # pas de zone grise
+    assert config.relevance_judge_below("bge-m3") is None                 # non calibré
+    monkeypatch.setattr(config, "RELEVANCE_THRESHOLD", 0.8)                # seuil unique imposé
+    assert config.relevance_judge_below("mistral-embed") is None

@@ -163,3 +163,25 @@ class _NullSession:
 
     def __exit__(self, *_a):
         return False
+
+
+def test_production_passes_gray_zone(db, monkeypatch):
+    monkeypatch.setattr(config, "RELEVANCE_THRESHOLD", None)
+    monkeypatch.setattr(config, "RELEVANCE_THRESHOLDS", {"mistral-embed": 0.76})
+    monkeypatch.setattr(config, "RELEVANCE_JUDGE_BELOW", {"mistral-embed": 0.83})
+    fn, seen = _production_fn(db, monkeypatch, embedding_model="mistral-embed")
+    fn("q")
+    assert seen["min_similarity"] == 0.76 and seen["judge_below"] == 0.83
+
+
+def test_judged_irrelevant_is_out_of_scope_with_reason(db):
+    """Zone grise, procédure jugée hors sujet : rien dans GLPI, motif tracé."""
+    def _answer(_q):
+        return FakeAnswer("", out_of_scope=True, best_match_similarity=0.78, relevance_judged=False)
+
+    spy = SpyGlpiClient(TICKETS[2:3])
+    stats = run_once(db, spy, dry_run=False, answer_fn=_answer, statuses=[1])
+    assert stats.out_of_scope == 1 and spy.followups == []
+    row = db.get(ProcessedTicket, 303)
+    assert row.status == "out_of_scope" and "jugée hors sujet" in row.detail
+    assert db.get(UncoveredTopic, 303) is not None

@@ -89,8 +89,10 @@ class OpenAICompatibleProvider(LLMProvider):
             raise last_error
         raise RuntimeError(f"Requete {self.name} invalide")
 
-    def generate(self, prompt: str, *, model: str, timeout: float) -> str:
+    def generate(self, prompt: str, *, model: str, timeout: float, temperature: float | None = None) -> str:
         payload = {"model": model, "messages": [{"role": "user", "content": prompt}]}
+        if temperature is not None:
+            payload["temperature"] = temperature
         response = self._post_with_retry(f"{self._api_url}/chat/completions", payload, timeout=timeout)
         data = response.json()
         choices = data.get("choices")

@@ -24,8 +24,11 @@ import time
 from collections import defaultdict
 
 
-def _bar(similarity: float, threshold: float | None) -> str:
-    return "" if threshold is None else ("couvert" if similarity >= threshold else "HORS PÉRIMÈTRE")
+def _bar(covered: bool | None, verdict: bool | None = None) -> str:
+    if covered is None:
+        return ""
+    judged = "" if verdict is None else (" (IA : OUI)" if verdict else " (IA : NON)")
+    return ("couvert" if covered else "HORS PÉRIMÈTRE") + judged
 
 
 def main() -> int:
@@ -36,6 +39,8 @@ def main() -> int:
     parser.add_argument("--seuil", type=float, help="Seuil à évaluer (défaut : celui du modèle courant)")
     parser.add_argument("--lot", type=int, default=16, help="Textes par appel d'embedding (défaut 16)")
     parser.add_argument("--pause", type=float, default=1.0, help="Secondes entre deux appels (quotas)")
+    parser.add_argument("--sans-juge", action="store_true",
+                        help="Ne pas appeler le contrôle de pertinence en zone grise")
     parser.add_argument("--tsv", help="Écrit aussi le détail par ticket dans ce fichier")
     args = parser.parse_args()
 
@@ -48,9 +53,10 @@ def main() -> int:
     from glpi_connector.poller import _plain_text
 
     settings = ai_settings.load_ai_settings()
-    embedder, _generator = ai_settings.build_ai(settings)
+    embedder, generator = ai_settings.build_ai(settings)
     signature = ai_settings.embedding_signature(settings, embedder.dimension)
     threshold = args.seuil if args.seuil is not None else (config.relevance_threshold(settings.embedding_model) or None)
+    judge_below = None if args.sans_juge else config.relevance_judge_below(settings.embedding_model)
 
     with SessionLocal() as db, RagSession() as rag_db:
         built_with = ai_settings.current_signature(db)
@@ -91,31 +97,60 @@ def main() -> int:
             scored.append((round(1.0 - float(distance), 4), chunk.source or "?", question))
     scored.sort(reverse=True)
 
+    # Zone grise : même contrôle que le poller (même contexte que rag_core.pipeline).
+    verdicts: dict[str, bool] = {}
+    if threshold and judge_below:
+        from rag_core.pipeline import judge_relevance
+        from rag_core.retriever import retrieve
+
+        with RagSession() as rag_db:
+            for similarity, _source, question in scored:
+                if threshold <= similarity < judge_below:
+                    ctx = retrieve(rag_db, question, embedder=embedder)
+                    verdicts[question] = judge_relevance(generator, question, ctx.context)
+                    time.sleep(args.pause)
+        print(f"Zone grise [{threshold:.2f} ; {judge_below:.2f}) : {len(verdicts)} contrôle(s) par l'IA "
+              f"({generator.model}).\n")
+
+    def covered(similarity: float, question: str) -> bool | None:
+        if threshold is None:
+            return None
+        if similarity < threshold:
+            return False
+        return verdicts.get(question, True)
+
     print(f"{'Simil.':>7}  {'Tickets':>7}  {'Document le plus proche':<30} Sujet")
     for similarity, source, question in scored:
         group = by_text[question]
         title = (group[0].get("name") or question)[:60]
-        print(f"{similarity:7.4f}  {len(group):7d}  {source[:30]:<30} {title}  {_bar(similarity, threshold)}")
+        print(f"{similarity:7.4f}  {len(group):7d}  {source[:30]:<30} {title}  "
+              f"{_bar(covered(similarity, question), verdicts.get(question))}")
 
     controls = {tid: None for tid in args.controle}
     for similarity, _source, question in scored:
         for ticket in by_text[question]:
             if ticket["id"] in controls:
-                controls[ticket["id"]] = similarity
+                controls[ticket["id"]] = (similarity, question)
     if controls:
         print("\nCas de contrôle :")
-        for tid, similarity in controls.items():
-            print(f"  #{tid} : " + ("absent de la liste lue" if similarity is None
-                                    else f"{similarity:.4f} {_bar(similarity, threshold)}"))
+        for tid, found in controls.items():
+            print(f"  #{tid} : " + ("absent de la liste lue" if found is None else
+                                    f"{found[0]:.4f} {_bar(covered(*found), verdicts.get(found[1]))}"))
 
     weight = {q: len(by_text[q]) for q in texts}
+    if threshold is not None:
+        kept = sum(weight[q] for s, _src, q in scored if covered(s, q))
+        print(f"\nDécision finale : {kept} ticket(s) couverts, {sum(weight.values()) - kept} hors périmètre"
+              + (f" ({len(verdicts)} contrôle(s) IA, {sum(weight[q] for q in verdicts)} ticket(s) concernés)"
+                 if verdicts else "") + ".")
+    print("\nSans contrôle IA, seuil unique :")
     print("\nSeuil   couverts  hors périmètre   (en tickets)")
     low, high = scored[-1][0], scored[0][0]
     candidates = sorted({round(x / 100, 2) for x in range(int(low * 100), int(high * 100) + 2)}
                         | ({round(threshold, 2)} if threshold else set()))
     for t in candidates:
-        covered = sum(weight[q] for s, _src, q in scored if s >= t)
-        print(f"{t:5.2f}   {covered:8d}  {sum(weight.values()) - covered:14d}" + ("   <- seuil évalué" if threshold and t == round(threshold, 2) else ""))
+        above_t = sum(weight[q] for s, _src, q in scored if s >= t)
+        print(f"{t:5.2f}   {above_t:8d}  {sum(weight.values()) - above_t:14d}" + ("   <- seuil évalué" if threshold and t == round(threshold, 2) else ""))
 
     gaps = [(scored[i][0] - scored[i + 1][0], scored[i + 1][0], scored[i][0]) for i in range(len(scored) - 1)]
     if gaps:
@@ -125,10 +160,13 @@ def main() -> int:
 
     if args.tsv:
         with open(args.tsv, "w", encoding="utf-8") as out:
-            out.write("ticket\tsimilarite\tdocument\ttitre\n")
+            out.write("ticket\tsimilarite\tdocument\tverdict_ia\tdecision\ttitre\n")
             for similarity, source, question in scored:
+                verdict = {True: "OUI", False: "NON"}.get(verdicts.get(question), "")
+                decision = {True: "couvert", False: "hors_perimetre"}.get(covered(similarity, question), "")
                 for ticket in by_text[question]:
-                    out.write(f"{ticket['id']}\t{similarity}\t{source}\t{ticket.get('name') or ''}\n")
+                    out.write(f"{ticket['id']}\t{similarity}\t{source}\t{verdict}\t{decision}\t"
+                              f"{ticket.get('name') or ''}\n")
         print(f"Détail par ticket : {args.tsv}")
     return 0
 
