@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { SiteHeader } from "@/components/SiteHeader"
 import { useLocale } from "@/lib/i18n/LocaleContext"
-import { btnSecondary, navLink } from "@/lib/landing-ui"
+import { btnPrimary, btnSecondary, navLink } from "@/lib/landing-ui"
 import { CONTACT_EMAIL } from "@/lib/offers"
 
 export default function MerciContent() {
@@ -23,6 +23,7 @@ export default function MerciContent() {
                         <li>{m.nextOnPrem}</li>
                         <li>{m.nextHosted}</li>
                     </ul>
+                    <Link href="/telecharger" className={`${btnPrimary} mt-6 h-11 px-5 text-[14px]`}>{m.downloadCta}</Link>
                     <p className="mt-6 text-[15px] leading-[24px] text-[var(--l-ink-2)]">{m.prepare}</p>
                     <p className="mt-6 text-[15px] text-[var(--l-ink-2)]">
                         {m.contactPrefix}

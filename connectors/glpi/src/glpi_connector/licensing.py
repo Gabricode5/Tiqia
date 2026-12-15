@@ -25,7 +25,11 @@ from datetime import date, timedelta
 HEADER = "TIQIA-LICENCE-1"
 PRODUCT = "tiqia-glpi"
 GRACE_DAYS = 15
-FORMULES = {"on-premise": "Hébergée chez vous (on-premise)", "hebergee": "Hébergée par Tiqia"}
+FORMULES = {
+    "on-premise": "Hébergée chez vous (on-premise)",
+    "hebergee": "Hébergée par Tiqia",
+    "essai": "Essai (hébergée chez vous)",   # émise à la main, 14 jours par défaut (livrer.sh --essai)
+}
 
 # Clé publique Ed25519 du vendeur (32 octets, base64). La clé privée correspondante est
 # conservée hors du dépôt par l'éditeur (cf. glpi_connector.licence_admin).
@@ -90,9 +94,12 @@ def verify_licence(text: str) -> Licence:
     from cryptography.exceptions import InvalidSignature
 
     lines = [line.strip() for line in (text or "").strip().splitlines() if line.strip()]
-    if len(lines) != 2 or lines[0] != HEADER or "." not in lines[1]:
+    # Collée depuis un e-mail, la longue ligne signée peut arriver coupée en plusieurs
+    # morceaux (ou avec des espaces) : base64url n'en contient jamais, on les retire.
+    signed = "".join("".join(line.split()) for line in lines[1:])
+    if not lines or lines[0] != HEADER or signed.count(".") != 1:
         raise LicenceError("Ce fichier n'est pas une licence Tiqia.")
-    body_b64, sig_b64 = lines[1].split(".", 1)
+    body_b64, sig_b64 = signed.split(".", 1)
     try:
         body, signature = _b64d(body_b64), _b64d(sig_b64)
     except (ValueError, TypeError):

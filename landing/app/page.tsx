@@ -88,6 +88,7 @@ export default function LandingPage() {
                             <a key={a.href} href={a.href} className={navLink}>{a.label}</a>
                         ))}
                         <Link href="/tarifs" className={navLink}>{t.landing.nav.pricing}</Link>
+                        <Link href="/telecharger" className={navLink}>{t.landing.nav.download}</Link>
                     </nav>
                     <div className="flex items-center gap-3">
                         {/* Langue : ici à partir de md, dans le tiroir en dessous, jamais les deux. */}
@@ -117,6 +118,7 @@ export default function LandingPage() {
                                 <a key={a.href} href={a.href} onClick={() => setMobileMenuOpen(false)} className={`${navLink} py-2`}>{a.label}</a>
                             ))}
                             <Link href="/tarifs" className={`${navLink} py-2`}>{t.landing.nav.pricing}</Link>
+                            <Link href="/telecharger" className={`${navLink} py-2`}>{t.landing.nav.download}</Link>
                         </nav>
                         <div className="mt-3 pt-3 border-t border-[var(--l-line)]">
                             <LocaleSwitch className="flex -ml-2" />
@@ -304,6 +306,7 @@ export default function LandingPage() {
                     </div>
                     <nav className="flex items-center gap-4">
                         <Link href="/tarifs" className={navLink}>{t.landing.nav.pricing}</Link>
+                        <Link href="/telecharger" className={navLink}>{t.landing.nav.download}</Link>
                         <Link href="/mentions-legales" className={navLink}>{t.landing.footer.legal}</Link>
                         <Link href="/politique-confidentialite" className={navLink}>{t.landing.footer.privacy}</Link>
                         <Link href="/cgv" className={navLink}>{t.landing.footer.cgv}</Link>

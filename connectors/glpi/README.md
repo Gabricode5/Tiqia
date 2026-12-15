@@ -6,7 +6,7 @@ polling, `rag_core.pipeline.answer` produit une **suggestion**, postée en **sui
 édite, envoie. **L'IA ne répond jamais en autonomie au client final.**
 
 Cible de production : **on-premise chez le client** (Docker Compose sur leur infra, GLPI
-joignable en réseau local). Livraison : `packaging/build_package.sh <version> [--licence fichier]` produit le zip client (images Docker, install.sh, licence, guide) ; vente et livraison d'une commande Stripe : `packaging/livrer.sh` (cf. `packaging/VENTE.md`) ; chez le client, `./install.sh` puis assistant web `/installation` (cf. `deploy/README.md`). `render.yaml` ici = **dev/test uniquement** (GLPI Docker local).
+joignable en réseau local). Livraison : `packaging/publier.sh` construit le paquet générique (images Docker, install.sh, guide, sans licence) et le publie sur le stockage Scaleway servi par tiqia.fr/telecharger (version dans `VERSION`) ; à chaque vente, `packaging/livrer.sh` émet la licence signée et l'e-mail qui la livre (cf. `packaging/VENTE.md`) ; chez le client, `./install.sh` puis assistant web `/installation` (cf. `deploy/README.md`). `render.yaml` ici = **dev/test uniquement** (GLPI Docker local).
 
 ## Rapport avec `rag_core`
 

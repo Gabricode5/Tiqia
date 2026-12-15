@@ -461,7 +461,7 @@ def _wizard_page(index: int, *, ok: str = "", error: str = "", ai_draft: ai_sett
 {lic_block}
 <label for='licence'>Licence{' (facultatif)' if found else ''}</label>
 <textarea id='licence' name='licence' rows='4' placeholder='TIQIA-LICENCE-1 …' spellcheck='false'></textarea>
-<p class='hint'>Contenu du fichier <code>licence.tiqia</code> reçu après votre commande (il est aussi dans le dossier téléchargé).</p>
+<p class='hint'>Licence reçue par e-mail après votre commande : collez le texte qui commence par <code>TIQIA-LICENCE-1</code>, ou déposez le fichier joint <code>licence.tiqia</code> dans le dossier d'installation.</p>
 <div class='row'><button type='submit'>Continuer</button></div></form></section>"""
     elif slug == "emplacement":
         data_dir = form.get("data_dir") or os.getenv("TIQIA_DATA_DIR_HOST", "./donnees")

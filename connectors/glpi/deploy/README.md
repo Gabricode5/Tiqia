@@ -18,16 +18,21 @@ suggestion de réponse en suivi privé, que vos techniciens relisent avant d'env
 
 ## Installation
 
-Vous avez reçu, après votre commande, un dossier `tiqia-glpi-<version>.zip`. Il contient le
-logiciel, votre licence (`licence.tiqia`) et ce guide.
+Le logiciel se télécharge sur **https://tiqia.fr/telecharger** (fichier hébergé en France).
+Votre **licence** vous est envoyée par e-mail après votre commande, en texte et en pièce jointe
+(`licence.tiqia`).
 
-1. Copiez le zip sur le serveur et décompressez-le à l'endroit où Tiqia doit vivre :
+1. Sur le serveur, dans le dossier où Tiqia doit vivre, téléchargez et lancez l'installation
+   (la commande exacte, avec le numéro de version, figure dans l'e-mail et sur la page) :
 
 ```bash
-unzip tiqia-glpi-1.0.0-votre-societe.zip
-cd tiqia-glpi-1.0.0
+curl -fLO https://telechargement.tiqia.fr/tiqia-glpi-1.1.0.zip
+unzip tiqia-glpi-1.1.0.zip && cd tiqia-glpi-1.1.0
 ./install.sh
 ```
+
+   Facultatif : déposez le fichier `licence.tiqia` reçu par e-mail dans ce dossier avant
+   `./install.sh`, il sera détecté tout seul ; sinon, vous collerez la licence à l'étape 1.
 
 2. Le terminal affiche une adresse et un code :
 
@@ -41,7 +46,7 @@ Code   : 38190534
 
 | Étape | Ce qui est demandé |
 | --- | --- |
-| 1. Licence | Le code affiché, puis votre licence (détectée automatiquement dans le dossier) |
+| 1. Licence | Le code affiché, puis votre licence reçue par e-mail (collée, ou détectée dans le dossier) |
 | 2. Emplacement | Où ranger les données et où lire votre documentation (un partage réseau est possible) |
 | 3. Compte administrateur | Le mot de passe qui protégera la page des réglages |
 | 4. Base de données | La base intégrée, ou votre serveur PostgreSQL existant (avec pgvector) |
