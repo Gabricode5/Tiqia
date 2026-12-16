@@ -3,7 +3,7 @@ from glpi_connector import worker
 from tests._fakes import SpyGlpiClient, load_fixture
 
 
-def test_run_forever_loops_bounded_and_manages_session(monkeypatch):
+def test_run_forever_loops_bounded_and_manages_session(monkeypatch, licensed):
     spy = SpyGlpiClient(load_fixture("tickets_list.json"))
     monkeypatch.setattr(worker, "GlpiClient", lambda *a, **k: spy)
 
@@ -27,3 +27,12 @@ def test_run_forever_loops_bounded_and_manages_session(monkeypatch):
     assert spy.session_opened == 1            # une seule session pour toute la boucle
     assert spy.session_closed == 1
     assert slept == [worker.config.POLL_INTERVAL_SECONDS] * 2  # pas de sleep après la dernière
+
+
+def test_no_ticket_processed_without_valid_licence(monkeypatch):
+    spy = SpyGlpiClient(load_fixture("tickets_list.json"))
+    monkeypatch.setattr(worker, "GlpiClient", lambda *a, **k: spy)
+    calls = []
+    monkeypatch.setattr(worker, "run_once", lambda db, client, **kw: calls.append(client))
+    worker.run_forever(_max_iterations=2, _sleep=lambda s: None)
+    assert calls == [] and spy.session_opened == 0

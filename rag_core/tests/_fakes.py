@@ -41,6 +41,6 @@ class FakeGenerator:
         self._fn = fn or (lambda prompt: "SUGGESTION")
         self.last_prompt: str | None = None
 
-    def generate(self, prompt: str) -> str:
+    def generate(self, prompt: str, **_kw) -> str:
         self.last_prompt = prompt
         return self._fn(prompt)

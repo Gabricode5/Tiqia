@@ -23,7 +23,9 @@ USER appuser
 EXPOSE 8000
 
 
-# --proxy-headers : fait confiance aux en-têtes X-Forwarded-For envoyés par le
-# reverse proxy de Render, sinon le rate limiting par IP (slowapi) verrait
-# toujours l'IP interne du load balancer au lieu de celle du client.
+# --proxy-headers : garde X-Forwarded-Proto (schéma https derrière Render). ATTENTION :
+# avec --forwarded-allow-ips='*', request.client prend l'IP la plus à GAUCHE de
+# X-Forwarded-For, que le client peut forger (Render ajoute à droite sans nettoyer). Le
+# rate limiting n'utilise donc PAS request.client mais dependencies.get_client_ip
+# (audit sécurité 2026-12-05) — ne jamais s'appuyer sur request.client.host ailleurs.
 CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]

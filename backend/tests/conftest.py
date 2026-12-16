@@ -13,6 +13,7 @@ os.environ.setdefault("VENDOR_KEY", "test-vendor-key-for-ci-only")
 # _make_admin_client...) — on désactive la limite plutôt que de la contourner par test.
 os.environ.setdefault("LOGIN_RATE_LIMIT", "10000/minute")
 os.environ.setdefault("ASK_RATE_LIMIT", "10000/minute")
+os.environ.setdefault("GLOBAL_ASK_RATE_LIMIT", "10000/minute")
 # Idem pour /resend-verification, /forgot-password et /register (3-5/heure par défaut) :
 # plusieurs tests les appellent depuis la même IP testclient et finissent par se bloquer
 # mutuellement (429) si la vraie limite reste active pendant la suite. /register en

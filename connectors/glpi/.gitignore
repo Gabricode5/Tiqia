@@ -6,4 +6,10 @@ htmlcov/
 *.egg-info/
 .venv/
 .env
-deploy/faq/*.txt
+# Documentation et données propres à chaque installation (jamais versionnées)
+deploy/documentation/*
+!deploy/documentation/.gitkeep
+deploy/donnees/
+deploy/.env.bak.*
+deploy/installateur.log
+deploy/licence.tiqia

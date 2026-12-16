@@ -6,7 +6,7 @@ polling, `rag_core.pipeline.answer` produit une **suggestion**, postée en **sui
 édite, envoie. **L'IA ne répond jamais en autonomie au client final.**
 
 Cible de production : **on-premise chez le client** (Docker Compose sur leur infra, GLPI
-joignable en réseau local). `render.yaml` ici = **dev/test uniquement** (GLPI Docker local).
+joignable en réseau local). Livraison : `packaging/publier.sh` construit le paquet générique (images Docker, install.sh, guide, sans licence) et le publie sur le stockage Scaleway servi par tiqia.fr/telecharger (version dans `VERSION`) ; à chaque vente, `packaging/livrer.sh` émet la licence signée et l'e-mail qui la livre (cf. `packaging/VENTE.md`) ; chez le client, `./install.sh` puis assistant web `/installation` (cf. `deploy/README.md`). `render.yaml` ici = **dev/test uniquement** (GLPI Docker local).
 
 ## Rapport avec `rag_core`
 
@@ -24,7 +24,14 @@ aucune ligne de RAG — retrieval, reranking, prompt à deux couches, LLM : tout
 | `store.py` + `models.py` | table `processed_tickets` : `is_processed` (garde avant traitement) + `record`. État en base → **aucun retraitement après redémarrage du worker**. |
 | `poller.py` | `run_once(db, client, *, dry_run, answer_fn)` : liste tickets → skip déjà traités → suggestion → **DRY_RUN : log seul** / réel : `add_followup` → `record`. |
 | `worker.py` | `python -m glpi_connector.worker` : session GLPI + boucle `run_once` toutes `POLL_INTERVAL_SECONDS`. |
-| `main.py` | FastAPI : `GET /health`, `GET /admin/status`, `POST /admin/poll`. |
+| `kb_sync.py` + `scripts/ingest_faq.py` | synchronisation idempotente d'un dossier (.txt/.pdf/.docx) vers la base de connaissances : nouveaux et modifiés indexés, supprimés retirés (registre `ingested_sources`). Lancée à chaque démarrage par le service `gateway-ingest`. |
+| `web.py` | assistant d'installation `/installation` (compte, base, GLPI, IA, documentation : chaque connexion testée avant enregistrement) et page `/reglages` (mot de passe admin, session signée, anti-CSRF, limite d'essais). |
+| `runtime_config.py` | configuration saisie dans le navigateur (fichier JSON sur le volume `tiqia-config`), prime sur l'environnement ; bascule vers le PostgreSQL du client. |
+| `ai_settings.py` | IA choisie après installation : API européenne (Mistral) ou serveur IA local du client (compatible OpenAI) ; réindexation automatique si le modèle d'embedding change. |
+| `licensing.py` | licence signée Ed25519 vérifiée hors ligne (clé publique embarquée, non surchargeable), délai de grâce de 15 jours ; sans licence valide, aucun ticket n'est traité. |
+| `licence_admin.py` | outil éditeur : `keygen`, `emettre`, `verifier` (clé privée hors dépôt). |
+| `preinstall.py` | installateur web lancé par `install.sh` avant le logiciel (étapes licence et emplacement). |
+| `main.py` | FastAPI : `GET /health` (public), `GET /admin/status`, `POST /admin/poll` (en-tête `X-Admin-Key` = `GATEWAY_ADMIN_KEY` ; sans cette variable, routes admin fermées). |
 
 ## DRY_RUN (strict)
 

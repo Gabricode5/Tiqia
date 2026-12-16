@@ -12,8 +12,10 @@ COPY rag_core/ ./rag_core/
 COPY connectors/glpi/ ./connectors/glpi/
 RUN pip install --no-cache-dir ./rag_core ./connectors/glpi
 
+# /app/config : fichier de configuration saisi dans le navigateur (volume nommé
+# tiqia-config, qui hérite à sa création des droits de ce dossier).
 RUN groupadd --system app && useradd --system --gid app --home-dir /app --shell /usr/sbin/nologin app \
-    && chown -R app:app /app
+    && mkdir -p /app/config && chown -R app:app /app && chmod 700 /app/config
 USER app
 
 EXPOSE 8000

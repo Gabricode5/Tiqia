@@ -12,6 +12,7 @@ from database import get_db
 from dependencies import (
     ASK_RATE_LIMIT,
     EMBED_MODEL,
+    GLOBAL_ASK_RATE_LIMIT,
     KB_MAX_CONTEXT_CHARS,
     KB_TOP_K,
     MISTRAL_MODEL,
@@ -63,6 +64,9 @@ def _fetch_feedback_by_kb_id(db: Session, candidate_ids: list[int]) -> dict[int,
     ),
 )
 @limiter.limit(ASK_RATE_LIMIT, key_func=rate_limit_key_by_user)
+# Plafond global de l'instance (clé constante) : borne la facture Mistral même si un
+# attaquant multiplie les comptes invités (audit sécurité 2026-12-05).
+@limiter.limit(lambda: GLOBAL_ASK_RATE_LIMIT, key_func=lambda request: "global-ask")
 def ask_question_stream(request: Request, payload: schemas.AskRequest, current_user: str = Depends(get_current_user), db: Session = Depends(get_db)):
     question, session_id, mode = payload.question, payload.session_id, payload.mode
 

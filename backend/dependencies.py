@@ -1,3 +1,4 @@
+import hmac
 import os
 from datetime import datetime, timedelta
 
@@ -45,7 +46,54 @@ PASSWORD_RESET_EXPIRE_MINUTES = int(os.getenv("PASSWORD_RESET_EXPIRE_MINUTES", "
 ADMIN_SETUP_TOKEN_EXPIRE_HOURS = int(os.getenv("ADMIN_SETUP_TOKEN_EXPIRE_HOURS", "48"))
 ADMIN_SETUP_RATE_LIMIT = os.getenv("ADMIN_SETUP_RATE_LIMIT", "10/hour")
 
-limiter = Limiter(key_func=get_remote_address, storage_uri=RATE_LIMIT_STORAGE_URI)
+# Plafond GLOBAL de questions IA par instance (toutes personnes confondues), en plus du
+# plafond par compte ASK_RATE_LIMIT. Sans lui, la facture Mistral n'a pas de borne : chaque
+# compte invité (gratuit, anonyme) a son propre quota par minute (audit sécurité 2026-12-05).
+GLOBAL_ASK_RATE_LIMIT = os.getenv("GLOBAL_ASK_RATE_LIMIT", "1000/hour")
+
+# --- IP réelle du client, pour le rate limiting (audit sécurité 2026-12-05) ---------------
+# Le proxy de Render AJOUTE l'IP de connexion à la fin de X-Forwarded-For sans retirer ce
+# que le client a envoyé : les valeurs de gauche sont donc falsifiables. uvicorn
+# (--forwarded-allow-ips='*', cf. Dockerfile) prend justement la plus à gauche pour
+# request.client — on ne s'en sert donc jamais quand X-Forwarded-For est présent.
+#
+# Deux chemins vers ce backend :
+#   1. via le frontend (réécritures /api/* de Next.js) : le backend voit l'IP du SERVEUR
+#      frontend à droite. Le frontend (frontend/proxy.ts) transmet alors l'IP du navigateur
+#      dans X-Tiqia-Client-IP, accompagnée du secret partagé INTERNAL_PROXY_SECRET.
+#   2. appel direct de l'URL publique du backend : l'entrée la plus à droite est la vraie IP
+#      de l'appelant (posée par Render, non falsifiable).
+INTERNAL_PROXY_SECRET = os.getenv("INTERNAL_PROXY_SECRET", "")
+CLIENT_IP_HEADER = "x-tiqia-client-ip"
+PROXY_SECRET_HEADER = "x-tiqia-proxy-secret"
+# Nombre de proxys de confiance devant ce backend (Render = 1). L'IP retenue est la
+# N-ième entrée en partant de la droite de X-Forwarded-For.
+TRUSTED_PROXY_HOPS = max(1, int(os.getenv("TRUSTED_PROXY_HOPS", "1")))
+
+if not INTERNAL_PROXY_SECRET:
+    import logging as _logging
+    _logging.getLogger(__name__).warning(
+        "INTERNAL_PROXY_SECRET absent : rate limiting par IP en mode HÉRITÉ (IP la plus à "
+        "gauche de X-Forwarded-For, falsifiable). Définis la même valeur sur le backend et "
+        "le frontend pour activer la protection."
+    )
+
+
+def get_client_ip(request: Request) -> str:
+    """IP à utiliser comme clé de rate limiting. Voir le bloc de commentaires ci-dessus."""
+    if INTERNAL_PROXY_SECRET:
+        relayed_ip = request.headers.get(CLIENT_IP_HEADER, "").strip()
+        relayed_secret = request.headers.get(PROXY_SECRET_HEADER, "")
+        if relayed_ip and hmac.compare_digest(relayed_secret.encode(), INTERNAL_PROXY_SECRET.encode()):
+            return relayed_ip
+        forwarded = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+        if forwarded:
+            return forwarded[-min(TRUSTED_PROXY_HOPS, len(forwarded))]
+    # Mode hérité (secret absent) ou aucun proxy (dev local) : comportement d'avant.
+    return get_remote_address(request)
+
+
+limiter = Limiter(key_func=get_client_ip, storage_uri=RATE_LIMIT_STORAGE_URI)
 
 
 def rate_limit_key_by_user(request: Request) -> str:
@@ -65,7 +113,7 @@ def rate_limit_key_by_user(request: Request) -> str:
                 return f"user:{email}"
         except JWTError:
             pass
-    return get_remote_address(request)
+    return get_client_ip(request)
 
 
 # Désactivé par défaut : indexer le transcript/résumé d'un ticket clos dans la base de

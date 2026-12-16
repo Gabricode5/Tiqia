@@ -41,3 +41,48 @@ def test_response_mode_guard_rejects_non_suggested(monkeypatch):
     finally:
         monkeypatch.delenv("RESPONSE_MODE", raising=False)
         importlib.reload(config)
+
+
+def test_relevance_threshold_is_per_embedding_model(monkeypatch):
+    """Un seuil calibré pour un modèle ne s'applique jamais à un autre (échelles différentes)."""
+    monkeypatch.setattr(config, "RELEVANCE_THRESHOLD", None)
+    monkeypatch.setattr(config, "RELEVANCE_THRESHOLDS", {"gemini-embedding-001": 0.70, "mistral-embed": 0.8})
+    assert config.relevance_threshold("gemini-embedding-001") == 0.70
+    assert config.relevance_threshold("mistral-embed") == 0.8
+    assert config.relevance_threshold("bge-m3") == 0.0          # non calibré : pas de filtrage
+    monkeypatch.setattr(config, "RELEVANCE_THRESHOLD", 0.55)    # RELEVANCE_THRESHOLD défini
+    assert config.relevance_threshold("mistral-embed") == 0.55
+    assert config.relevance_threshold("bge-m3") == 0.55
+
+
+def test_relevance_threshold_env(monkeypatch):
+    try:
+        monkeypatch.delenv("RELEVANCE_THRESHOLD", raising=False)
+        assert importlib.reload(config).RELEVANCE_THRESHOLD is None
+        monkeypatch.setenv("RELEVANCE_THRESHOLD", "0")
+        assert importlib.reload(config).relevance_threshold("gemini-embedding-001") == 0.0
+        monkeypatch.setenv("RELEVANCE_THRESHOLD", "1.5")
+        with pytest.raises(RuntimeError, match="RELEVANCE_THRESHOLD"):
+            importlib.reload(config)
+    finally:
+        monkeypatch.delenv("RELEVANCE_THRESHOLD", raising=False)
+        importlib.reload(config)
+
+
+def test_every_api_provider_has_a_calibrated_threshold():
+    """Chaque modèle de recherche proposé par API a son seuil mesuré : sans lui, le filtrage
+    hors périmètre serait silencieusement désactivé."""
+    from glpi_connector import ai_settings
+
+    for _gen, embedding_model in ai_settings.API_PROVIDERS.values():
+        assert 0 < config.RELEVANCE_THRESHOLDS[embedding_model] < 1
+    assert config.RELEVANCE_THRESHOLDS["mistral-embed"] == 0.76
+    assert config.relevance_judge_below("mistral-embed") == 0.83
+
+
+def test_gray_zone_policy(monkeypatch):
+    monkeypatch.setattr(config, "RELEVANCE_THRESHOLD", None)
+    assert config.relevance_judge_below("gemini-embedding-001") is None   # pas de zone grise
+    assert config.relevance_judge_below("bge-m3") is None                 # non calibré
+    monkeypatch.setattr(config, "RELEVANCE_THRESHOLD", 0.8)                # seuil unique imposé
+    assert config.relevance_judge_below("mistral-embed") is None

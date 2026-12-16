@@ -81,12 +81,14 @@ class MistralProvider(LLMProvider):
             raise last_error
         raise RuntimeError("Requete Mistral invalide")
 
-    def generate(self, prompt: str, *, model: str, timeout: float) -> str:
+    def generate(self, prompt: str, *, model: str, timeout: float, temperature: float | None = None) -> str:
         payload = {
             "model": model,
             "messages": [{"role": "user", "content": prompt}],
             "response_format": {"type": "text"},
         }
+        if temperature is not None:
+            payload["temperature"] = temperature
         response = self._request_with_retry(
             "POST",
             f"{self._api_url}/chat/completions",

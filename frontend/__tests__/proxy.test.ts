@@ -92,3 +92,47 @@ describe("proxy — deployment mode redirect on /", () => {
     expect(response.status).not.toBe(307);
   });
 });
+
+// Relais de l'IP réelle du navigateur vers le backend (audit sécurité 2026-12-05). Les
+// en-têtes de requête modifiés par le middleware ressortent sous la forme
+// x-middleware-request-<nom> sur la réponse NextResponse.next().
+describe("proxy — relais de l'IP client sur /api/*", () => {
+  const ORIGINAL_SECRET = process.env.INTERNAL_PROXY_SECRET;
+  afterEach(() => {
+    if (ORIGINAL_SECRET === undefined) delete process.env.INTERNAL_PROXY_SECRET;
+    else process.env.INTERNAL_PROXY_SECRET = ORIGINAL_SECRET;
+  });
+
+  function apiRequest(headers: Record<string, string>) {
+    return new NextRequest("https://smartticket-frontend.onrender.com/api/login", { headers });
+  }
+
+  it("never redirects an unauthenticated /api call to /login", () => {
+    const response = proxy(apiRequest({}));
+    expect(response.status).not.toBe(307);
+  });
+
+  it("relays the RIGHTMOST X-Forwarded-For entry (the one Render appended) with the secret", () => {
+    process.env.INTERNAL_PROXY_SECRET = "s3cret";
+    const response = proxy(apiRequest({ "x-forwarded-for": "6.6.6.6, 203.0.113.7" }));
+    expect(response.headers.get("x-middleware-request-x-tiqia-client-ip")).toBe("203.0.113.7");
+    expect(response.headers.get("x-middleware-request-x-tiqia-proxy-secret")).toBe("s3cret");
+  });
+
+  it("strips client-forged relay headers", () => {
+    process.env.INTERNAL_PROXY_SECRET = "s3cret";
+    const response = proxy(apiRequest({
+      "x-forwarded-for": "203.0.113.7",
+      "x-tiqia-client-ip": "6.6.6.6",
+      "x-tiqia-proxy-secret": "guess",
+    }));
+    expect(response.headers.get("x-middleware-request-x-tiqia-client-ip")).toBe("203.0.113.7");
+    expect(response.headers.get("x-middleware-request-x-tiqia-proxy-secret")).toBe("s3cret");
+  });
+
+  it("relays nothing when no secret is configured", () => {
+    delete process.env.INTERNAL_PROXY_SECRET;
+    const response = proxy(apiRequest({ "x-forwarded-for": "203.0.113.7", "x-tiqia-client-ip": "6.6.6.6" }));
+    expect(response.headers.get("x-middleware-request-x-tiqia-client-ip")).toBeNull();
+  });
+});

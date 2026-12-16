@@ -18,6 +18,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
             priority: 1,
         },
         {
+            url: `${SITE_URL}/tarifs`,
+            changeFrequency: "monthly",
+            priority: 0.8,
+        },
+        {
+            url: `${SITE_URL}/telecharger`,
+            changeFrequency: "monthly",
+            priority: 0.7,
+        },
+        {
             url: `${SITE_URL}/mentions-legales`,
             changeFrequency: "yearly",
             priority: 0.3,

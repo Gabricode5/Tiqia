@@ -29,8 +29,9 @@ class LLMProvider(ABC):
         """Vectorise une liste de textes. Retourne un vecteur par texte, dans l'ordre."""
 
     @abstractmethod
-    def generate(self, prompt: str, *, model: str, timeout: float) -> str:
-        """Genere une reponse texte a partir d'un prompt complet (non streame)."""
+    def generate(self, prompt: str, *, model: str, timeout: float, temperature: float | None = None) -> str:
+        """Genere une reponse texte a partir d'un prompt complet (non streame).
+        temperature=None : valeur par defaut du fournisseur ; 0 pour une reponse stable."""
 
 
 @dataclass(frozen=True)
@@ -64,5 +65,7 @@ class Generator:
     model: str
     timeout: float
 
-    def generate(self, prompt: str) -> str:
-        return self.provider.generate(prompt, model=self.model, timeout=self.timeout)
+    def generate(self, prompt: str, *, temperature: float | None = None) -> str:
+        if temperature is None:
+            return self.provider.generate(prompt, model=self.model, timeout=self.timeout)
+        return self.provider.generate(prompt, model=self.model, timeout=self.timeout, temperature=temperature)

@@ -79,6 +79,31 @@ def test_restart_after_dry_run_does_not_reprocess(db, new_db_session):
         fresh.close()
 
 
+def test_leaving_dry_run_answers_tickets_only_simulated(db):
+    # Mode à blanc puis passage en mode réel : les tickets simulés n'ont rien reçu dans GLPI,
+    # ils doivent recevoir leur suggestion (une seule fois).
+    run_once(db, SpyGlpiClient(TICKETS, raise_on_write=True), dry_run=True, answer_fn=_answer, statuses=[1])
+    spy = SpyGlpiClient(TICKETS)
+    stats = run_once(db, spy, dry_run=False, answer_fn=_answer, statuses=[1])
+    assert stats.answered == 2 and stats.already_processed == 0
+    assert {f["ticket_id"] for f in spy.followups} == {12, 13}
+    assert {r.status for r in db.query(ProcessedTicket).all()} == {"answered"}
+
+    again = run_once(db, SpyGlpiClient(TICKETS, raise_on_write=True), dry_run=False, answer_fn=_answer, statuses=[1])
+    assert again.already_processed == 2 and again.answered == 0
+
+
+def test_generation_error_is_retried_next_pass(db):
+    def boom(_q):
+        raise RuntimeError("429 Too Many Requests")
+    first = run_once(db, SpyGlpiClient(TICKETS, raise_on_write=True), dry_run=False, answer_fn=boom, statuses=[1])
+    assert first.errors == 2
+
+    spy = SpyGlpiClient(TICKETS)
+    stats = run_once(db, spy, dry_run=False, answer_fn=_answer, statuses=[1])
+    assert stats.answered == 2 and {f["ticket_id"] for f in spy.followups} == {12, 13}
+
+
 def test_empty_ticket_is_skipped(db):
     spy = SpyGlpiClient([{"id": 50, "name": "", "content": "<p>   </p>", "status": 1}])
     stats = run_once(db, spy, dry_run=False, answer_fn=_answer, statuses=[1])
@@ -96,3 +121,14 @@ def test_generation_error_is_recorded_without_posting(db):
     assert stats.errors == 2 and stats.answered == 0
     assert spy.followups == []
     assert db.get(ProcessedTicket, 12).status == "error"
+
+
+def test_ai_not_configured_skips_pass_without_marking_tickets(db, monkeypatch):
+    # Installation pas terminée : aucun ticket ne doit être marqué traité (ils seront
+    # repris dès que l'IA sera choisie dans le navigateur).
+    for var in ("MISTRAL_API_KEY", "GEMINI_API_KEY"):
+        monkeypatch.delenv(var, raising=False)
+    client = SpyGlpiClient(load_fixture("tickets_list.json"))
+    stats = run_once(db, client, dry_run=True)
+    assert stats.seen == 0
+    assert store.counts_by_status(db) == {}

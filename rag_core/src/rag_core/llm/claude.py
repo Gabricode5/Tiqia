@@ -92,13 +92,15 @@ class ClaudeProvider(LLMProvider):
             raise last_error
         raise RuntimeError("Requete Claude invalide")
 
-    def generate(self, prompt: str, *, model: str, timeout: float) -> str:
+    def generate(self, prompt: str, *, model: str, timeout: float, temperature: float | None = None) -> str:
         url = f"{self._api_url}/messages"
         payload = {
             "model": model,
             "max_tokens": _DEFAULT_MAX_TOKENS,
             "messages": [{"role": "user", "content": prompt}],
         }
+        if temperature is not None:
+            payload["temperature"] = temperature
         response = self._post_with_retry(url, payload, timeout=timeout)
         data = response.json()
         text = _extract_text(data.get("content"))
