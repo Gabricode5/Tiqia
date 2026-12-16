@@ -102,5 +102,17 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  # Connecteur Jira Service Management (démo) : jamais démarré par un simple
+  # « docker compose up ». Variables JIRA_* dans .env, cf. jira-demo/README.md.
+  #   docker compose --profile jira up -d gateway-jira
+  gateway-jira:
+    <<: *gateway
+    profiles: ["jira"]
+    command: python -m glpi_connector.jira_worker
+    depends_on:
+      gateway-ingest:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
 volumes:
   tiqia-config:

@@ -1,0 +1,10 @@
+[
+  {"summary": "Mot de passe expiré, impossible d'ouvrir ma session", "description": "Bonjour, ce matin Windows me dit que mon mot de passe a expiré et je n'arrive pas à le changer. Merci de votre aide."},
+  {"summary": "Compte bloqué après plusieurs essais", "description": "J'ai tapé plusieurs fois un mauvais mot de passe et maintenant mon compte est verrouillé."},
+  {"summary": "VPN : connexion expirée en télétravail", "description": "Depuis chez moi le VPN affiche connexion expirée et je n'accède plus aux applications internes."},
+  {"summary": "L'imprimante n'imprime plus", "description": "Mes documents partent dans la file d'attente mais rien ne sort de l'imprimante du couloir."},
+  {"summary": "Outlook ne reçoit plus de mails", "description": "Outlook reste bloqué sur Mise à jour du dossier et je ne reçois plus rien depuis hier."},
+  {"summary": "Lecteur S: inaccessible", "description": "Le lecteur réseau S: me demande un identifiant et refuse mon mot de passe habituel."},
+  {"summary": "Demande de badge parking pour un nouvel arrivant", "description": "Un nouveau collègue arrive lundi, il lui faut un badge pour le parking visiteurs."},
+  {"summary": "Commande de chaises de bureau", "description": "Nous avons besoin de deux chaises ergonomiques pour l'open space du 3e étage."}
+]

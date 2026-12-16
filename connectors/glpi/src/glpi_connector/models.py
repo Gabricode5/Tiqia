@@ -71,3 +71,23 @@ class IngestedSource(Base):
         UUID(as_uuid=True), nullable=False, server_default=config.CONNECTOR_TENANT_ID, index=True
     )
     ingested_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class ProcessedJiraIssue(Base):
+    """Une demande Jira Service Management déjà traitée (connecteur Jira, démo).
+
+    Table distincte de processed_tickets : une clé Jira (« IT-42 ») n'est pas un id GLPI,
+    et mélanger les deux exposerait à des collisions. Même cycle de vie que pour GLPI :
+    answered | dry_run | out_of_scope | skipped_empty | error."""
+
+    __tablename__ = "processed_jira_issues"
+
+    issue_key = Column(String(64), primary_key=True)
+    status = Column(String(32), nullable=False)
+    comment_id = Column(String(64), nullable=True)        # id du commentaire interne créé
+    suggestion_chars = Column(Integer, nullable=True)
+    detail = Column(Text, nullable=True)
+    tenant_id = Column(
+        UUID(as_uuid=True), nullable=False, server_default=config.CONNECTOR_TENANT_ID, index=True
+    )
+    processed_at = Column(DateTime(timezone=True), server_default=func.now())
