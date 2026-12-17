@@ -2,7 +2,7 @@ import MerciContent from "./MerciContent"
 
 // Page de retour après un paiement Stripe (URL de confirmation du Payment Link).
 export const metadata = {
-    title: "Merci pour votre commande — Tiqia",
+    title: "Merci pour votre commande",
     robots: { index: false, follow: false },
 }
 
