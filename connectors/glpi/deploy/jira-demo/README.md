@@ -31,8 +31,8 @@ JIRA_PROJECT_KEY=IT
 ```
 
 Jira Data Center : `JIRA_DEPLOYMENT=datacenter`, `JIRA_API_TOKEN` = jeton d'accès
-personnel, `JIRA_EMAIL` inutile. Par défaut, Tiqia regarde les demandes du projet dont le
-statut est dans la catégorie « À faire » ; `JIRA_JQL` remplace cette requête si besoin.
+personnel, `JIRA_EMAIL` inutile. Par défaut, Tiqia regarde les demandes ouvertes du projet
+qui ne sont encore assignées à personne ; `JIRA_JQL` remplace cette requête si besoin.
 
 Reconstruire l'image puis tester la connexion (n'écrit rien dans Jira) :
 

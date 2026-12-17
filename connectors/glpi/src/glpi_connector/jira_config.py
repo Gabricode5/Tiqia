@@ -16,10 +16,12 @@ import os
 
 
 def _default_jql(project_key: str) -> str:
-    # Équivalent du statut « nouveau » de GLPI : la demande n'a pas encore été prise en
-    # charge (catégorie de statut « À faire »), les plus récentes d'abord.
+    # Équivalent du statut « nouveau » de GLPI : demande ouverte que personne n'a encore
+    # prise en charge, les plus récentes d'abord. Pas de filtre sur la catégorie « À faire » :
+    # dans Jira Service Management, « En attente du support » (statut initial d'une
+    # demande) est classé « En cours », un tel filtre ne remonterait aucune demande.
     scope = f'project = "{project_key}" AND ' if project_key else ""
-    return f'{scope}statusCategory = "To Do" ORDER BY created DESC'
+    return f'{scope}statusCategory != Done AND assignee is EMPTY ORDER BY created DESC'
 
 
 def jira_settings() -> dict:

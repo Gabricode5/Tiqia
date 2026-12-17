@@ -51,7 +51,7 @@ def test_nothing_processed_while_jira_not_configured(monkeypatch, licensed):
 def test_default_jql_targets_untaken_requests_of_the_project(monkeypatch):
     monkeypatch.setenv("JIRA_PROJECT_KEY", "IT")
     monkeypatch.delenv("JIRA_JQL", raising=False)
-    assert jira_config.jira_settings()["jql"] == 'project = "IT" AND statusCategory = "To Do" ORDER BY created DESC'
+    assert jira_config.jira_settings()["jql"] == 'project = "IT" AND statusCategory != Done AND assignee is EMPTY ORDER BY created DESC'
     monkeypatch.setenv("JIRA_JQL", "filter = 123")
     assert jira_config.jira_settings()["jql"] == "filter = 123"
 
