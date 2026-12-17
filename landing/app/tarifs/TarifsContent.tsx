@@ -29,8 +29,8 @@ export default function TarifsContent() {
                                     <h2 className="text-[20px] leading-[28px] font-medium">{plan.name}</h2>
                                     <p className="mt-2 text-[14px] leading-[22px] text-[var(--l-ink-2)]">{plan.desc}</p>
                                     <p className="mt-6 flex items-baseline gap-2">
-                                        <span className="text-[28px] leading-[36px] font-medium tracking-[-0.02em]">{offer.price ?? p.onQuote}</span>
-                                        {offer.price && <span className="text-[14px] text-[var(--l-ink-3)]">{p.perYear}</span>}
+                                        <span className="text-[28px] leading-[36px] font-medium tracking-[-0.02em]">{offer.price}</span>
+                                        <span className="text-[14px] text-[var(--l-ink-3)]">{p.perYear}</span>
                                     </p>
                                     <ul className="mt-6 space-y-3 text-[14px] leading-[22px] text-[var(--l-ink-2)]">
                                         {plan.items.map((item) => (

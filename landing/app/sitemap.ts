@@ -10,8 +10,11 @@ import { SITE_URL } from "@/lib/brand"
 // dans le fichier utilisateur lui-même — confirmé par un vrai build en échec, pas supposé.
 export const dynamic = "force-static"
 
+// Date de dernière révision du contenu public, à mettre à jour à chaque changement de texte.
+const LAST_MODIFIED = new Date("2026-12-17")
+
 export default function sitemap(): MetadataRoute.Sitemap {
-    return [
+    const entries: MetadataRoute.Sitemap = [
         {
             url: SITE_URL,
             changeFrequency: "weekly",
@@ -21,6 +24,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
             url: `${SITE_URL}/tarifs`,
             changeFrequency: "monthly",
             priority: 0.8,
+        },
+        {
+            url: `${SITE_URL}/faq`,
+            changeFrequency: "monthly",
+            priority: 0.8,
+        },
+        {
+            url: `${SITE_URL}/tiqia-vs-glpi-ai`,
+            changeFrequency: "monthly",
+            priority: 0.7,
         },
         {
             url: `${SITE_URL}/telecharger`,
@@ -43,4 +56,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
             priority: 0.3,
         },
     ]
+    return entries.map((entry) => ({ ...entry, lastModified: LAST_MODIFIED }))
 }
