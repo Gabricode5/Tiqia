@@ -1,12 +1,11 @@
 # Tiqia
 
-> Tiqia est un logiciel français pour GLPI. Il lit chaque nouveau ticket et dépose une suggestion de réponse en note privée, fondée sur la documentation du service informatique avec la source citée. Le technicien relit, valide et envoie. Installé sur le serveur du client ou proposé en Cloud hébergé en France. Fonctionne avec GLPI communautaire, sans abonnement GLPI Network. Modèle de langage Mistral, fournisseur européen.
+> Tiqia est un logiciel français pour GLPI. Il lit chaque nouveau ticket et dépose une suggestion de réponse en note privée, fondée sur la documentation du service informatique. Le technicien relit, valide et envoie. Installé sur le serveur du client ou proposé en Cloud hébergé en France. Fonctionne avec GLPI communautaire, sans abonnement GLPI Network. Modèle de langage Mistral, fournisseur européen.
 
 ## Produit
 
-- Passerelle GLPI (offre principale, on-premise). Lit les nouveaux tickets via l'API REST de GLPI et ajoute une note privée préfixée « [Suggestion IA - à valider] », rédigée à partir des procédures du client, source citée.
+- Passerelle GLPI (offre principale, on-premise). Lit les nouveaux tickets via l'API REST de GLPI et ajoute une note privée préfixée « [Suggestion IA - à valider] », rédigée à partir des procédures du client.
 - Le logiciel ne répond jamais seul au demandeur. La suggestion reste privée tant qu'un technicien ne l'a pas validée et envoyée.
-- Si la documentation ne couvre pas la demande, aucune suggestion n'est déposée.
 - Données. En on-premise, les tickets et la documentation restent sur le serveur du client, qui utilise sa propre clé Mistral. L'offre Cloud est hébergée en France.
 - Prérequis. GLPI 10 avec l'API REST activée. Pour l'on-premise, un serveur Linux avec Docker, 2 Go de RAM et 5 Go de disque libres. Documentation en .txt, .pdf ou .docx.
 - Démarrage en mode à blanc. Rien n'est écrit dans GLPI tant que le client ne l'a pas décidé.

@@ -36,12 +36,7 @@ const ROWS: { label: string; glpiAi: string; tiqia: string }[] = [
     {
         label: "Source des réponses",
         glpiAi: "Selon le paramétrage, dont indexation optionnelle des tickets et articles",
-        tiqia: "Votre documentation, source citée dans chaque suggestion",
-    },
-    {
-        label: "Quand la documentation ne couvre pas la demande",
-        glpiAi: "Selon le paramétrage",
-        tiqia: "Aucune suggestion déposée",
+        tiqia: "Votre documentation interne (procédures, FAQ, modes opératoires)",
     },
     {
         label: "Validation humaine",

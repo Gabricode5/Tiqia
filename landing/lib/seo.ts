@@ -57,11 +57,11 @@ export const softwareJsonLd = {
     url: SITE_URL,
     inLanguage: "fr-FR",
     description:
-        "Passerelle pour GLPI. Le logiciel lit les nouveaux tickets et dépose une suggestion de réponse en note privée, fondée sur la documentation du service informatique avec la source citée. Le technicien valide avant envoi. Si la documentation ne couvre pas la demande, aucune suggestion n'est déposée. Fonctionne avec GLPI communautaire, modèle Mistral, données conservées chez le client.",
+        "Passerelle pour GLPI. Le logiciel lit les nouveaux tickets et dépose une suggestion de réponse en note privée, fondée sur la documentation du service informatique. Le technicien valide avant envoi. Démarrage à blanc, rien n'est écrit dans GLPI sans accord du client. Fonctionne avec GLPI communautaire, modèle Mistral, données conservées chez le client.",
     featureList: [
         "Suggestion de réponse en note privée dans GLPI, à valider par le technicien",
-        "Réponses fondées sur votre documentation, source citée",
-        "Aucune suggestion si la documentation ne couvre pas la demande",
+        "Réponses fondées sur votre documentation",
+        "Démarrage à blanc, rien n'est écrit dans GLPI sans votre accord",
         "Installation sur votre serveur, vos tickets restent chez vous",
         "Compatible GLPI communautaire, sans abonnement GLPI Network",
         "Modèle de langage Mistral, fournisseur européen",
@@ -105,15 +105,11 @@ export const softwareJsonLd = {
 export const FAQ: { q: string; a: string }[] = [
     {
         q: "Qu'est-ce que Tiqia pour GLPI ?",
-        a: "Un logiciel qui se branche sur votre GLPI. À chaque nouveau ticket, il dépose une suggestion de réponse en note privée, préfixée « [Suggestion IA - à valider] », rédigée à partir de votre documentation interne avec la source citée. Vos techniciens relisent, corrigent si besoin et envoient.",
+        a: "Un logiciel qui se branche sur votre GLPI. À chaque nouveau ticket, il dépose une suggestion de réponse en note privée, préfixée « [Suggestion IA - à valider] », rédigée à partir de votre documentation interne. Vos techniciens relisent, corrigent si besoin et envoient.",
     },
     {
         q: "Le logiciel répond-il seul aux utilisateurs ?",
         a: "Non. La suggestion reste en note privée, invisible du demandeur. Seul le technicien décide de l'envoyer. L'humain garde la main sur chaque réponse.",
-    },
-    {
-        q: "Que se passe-t-il si notre documentation ne couvre pas la demande ?",
-        a: "Le logiciel ne dépose rien. Il préfère se taire plutôt que proposer une réponse qui ne s'appuie pas sur vos procédures.",
     },
     {
         q: "Faut-il un abonnement GLPI Network ?",
