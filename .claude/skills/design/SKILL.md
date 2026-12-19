@@ -16,6 +16,15 @@ Toujours cohérent avec la plaquette (Inter, encre #111418, un seul accent bleu 
 4. Vérifier en lançant le site : clavier, `prefers-reduced-motion`, aucun débordement mobile (`scrollWidth == innerWidth`), formulaires.
 5. Capturer après, rapport fichier par fichier. Rien n'est publié sans accord.
 
+## Typographie et disposition (socle, à vérifier en premier)
+- [ ] Deux familles maximum sur tout le site : Newsreader (titres) + Instrument Sans (texte), validées par Gab le 19/12/2026. Code et empreintes en mono système, sans fichier à charger. Mesurer le poids des woff2 chargés avant/après.
+- [ ] Échelle : h1 hero `clamp` 44 → 76 px, line-height 1.03, letter-spacing −0.035em ; h1 de page 40 → 64 px ; h2 34 → 52 px ; texte 17-18 px, line-height 1.6. Classes `.l-h1`, `.l-h1-page`, `.l-h2`, `.l-lead`, `.l-body`, `.l-small` dans `landing/app/globals.css`.
+- [ ] Un seul passage en italique par titre (`<em>`), en bleu seulement dans le hero.
+- [ ] Largeur de lecture ≤ 60-62 caractères (`max-width: 60ch`).
+- [ ] Sections espacées par `.l-section` (96 → 208 px). Le vide est assumé.
+- [ ] Hiérarchie par la typo et l'espace : pas de grille de cartes encadrées. Arguments en rangées éditoriales (titre à gauche, points à droite séparés d'un filet).
+- [ ] Tout sur la grille du logo (conteneur 1160 px, aligné à gauche), y compris les pages secondaires.
+
 ## Lot 1. Finition CSS
 - [ ] Rayons imbriqués : rayon intérieur = rayon extérieur − padding. Jamais deux rayons égaux emboîtés.
 - [ ] Bordures semi-transparentes (couleur d'encre en alpha) pour qu'elles se fondent sur fond blanc comme sur fond teinté.
@@ -50,7 +59,7 @@ Règles : toutes neutralisées par `prefers-reduced-motion: reduce`. CSS d'abord
 - [ ] Aucune grille d'icônes génériques (3 cartes avec une icône ronde chacune).
 - [ ] Aucun chiffre non prouvé (gains, nombre de clients, « x % de temps gagné »). Seuls les faits vérifiables.
 - [ ] De vraies captures produit plutôt que des illustrations.
-- [ ] Couple typographique : une police de titre, une police simple. Choix validé par Gab (par défaut Inter 300/600, comme la plaquette).
+- [ ] Couple typographique : voir le socle ci-dessus. Inter seul fait « SaaS généré par IA ».
 
 ## Lot 4. Confiance et accessibilité
 - [ ] Un seul bouton principal par écran. Les autres actions en secondaire ou en lien.

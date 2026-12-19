@@ -16,12 +16,12 @@ export default function MerciContent() {
         <div className="landing force-light min-h-dvh flex flex-col">
             <SkipLink />
             <SiteHeader />
-            <main id="contenu" tabIndex={-1} className="outline-none flex-1 px-6 md:px-8 pt-16 pb-20 lg:pt-24">
-                <div className="max-w-[40rem] mx-auto">
-                    <h1 className="text-[36px] leading-[1.1] font-medium tracking-[-0.03em]">{m.title}</h1>
-                    <p className="mt-5 text-[17px] leading-[27px] text-[var(--l-ink-2)]">{m.body}</p>
+            <main id="contenu" tabIndex={-1} className="outline-none flex-1 px-6 md:px-8 pt-20 pb-28 md:pt-28 lg:pt-40 lg:pb-48">
+                <div className="max-w-[1160px] mx-auto [&>*]:max-w-[44rem]">
+                    <h1 className="l-display l-h1-page">{m.title}</h1>
+                    <p className="l-lead mt-8">{m.body}</p>
 
-                    <h2 className="mt-12 text-[20px] leading-[28px] font-medium">{m.nextTitle}</h2>
+                    <h2 className="l-display mt-16 text-[30px] leading-[1.15] tracking-[-0.02em]">{m.nextTitle}</h2>
                     <ul className="mt-4 space-y-3 text-[15px] leading-[24px] text-[var(--l-ink-2)]">
                         <li>{m.nextOnPrem}</li>
                         <li>{m.nextHosted}</li>

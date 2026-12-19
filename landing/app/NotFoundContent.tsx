@@ -15,10 +15,10 @@ export default function NotFoundContent() {
             <main id="contenu" tabIndex={-1} className="outline-none flex-1 px-6 md:px-8 pt-20 pb-24 lg:pt-28">
                 <div className="max-w-[1160px] mx-auto">
                     <p className="l-label text-[var(--l-brand)]">Erreur 404</p>
-                    <h1 className="mt-5 max-w-[36rem] text-[38px] leading-[1.1] lg:text-[52px] l-display font-normal text-balance">
+                    <h1 className="l-display l-h1-page mt-6 max-w-[16ch]">
                         {t.notFound.title}
                     </h1>
-                    <p className="mt-5 max-w-[36rem] text-[17px] leading-[27px] text-[var(--l-ink-3)]">{t.notFound.subtitle}</p>
+                    <p className="l-lead mt-8">{t.notFound.subtitle}</p>
                     <Link href="/" className={`${btnPrimary} mt-10 h-12 gap-2 px-6 text-[15px]`}>
                         <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
                         {t.notFound.backHome}

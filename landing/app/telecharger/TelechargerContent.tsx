@@ -39,13 +39,13 @@ export default function TelechargerContent() {
         <div className="landing force-light min-h-dvh flex flex-col">
             <SkipLink />
             <SiteHeader />
-            <main id="contenu" tabIndex={-1} className="outline-none flex-1 px-6 md:px-8 pt-16 pb-20 lg:pt-24 lg:pb-28">
-                <div className="max-w-[52rem] mx-auto">
-                    <p className="l-mono text-[12px] text-[var(--l-ink-3)]">{d.eyebrow}</p>
-                    <h1 className="mt-3 text-[36px] leading-[1.1] lg:text-[44px] font-medium tracking-[-0.03em]">{d.title}</h1>
-                    <p className="mt-5 max-w-[40rem] text-[17px] leading-[27px] text-[var(--l-ink-2)]">{d.subtitle}</p>
+            <main id="contenu" tabIndex={-1} className="outline-none flex-1 px-6 md:px-8 pt-20 pb-28 md:pt-28 lg:pt-40 lg:pb-48">
+                <div className="max-w-[1160px] mx-auto [&>*]:max-w-[52rem]">
+                    <p className="l-label text-[var(--l-brand)]">{d.eyebrow}</p>
+                    <h1 className="l-display l-h1-page mt-6">{d.title}</h1>
+                    <p className="l-lead mt-8">{d.subtitle}</p>
 
-                    <section className="mt-12 rounded-[16px] border border-[var(--l-line)] bg-[var(--l-card)] p-8">
+                    <section className="mt-20 rounded-[28px] bg-[var(--l-tint)] p-8 lg:p-12">
                         <dl className="flex flex-wrap gap-x-10 gap-y-3 text-[14px]">
                             <div>
                                 <dt className="text-[var(--l-ink-3)]">{d.version}</dt>
@@ -71,35 +71,35 @@ export default function TelechargerContent() {
                         </div>
                     </section>
 
-                    <section className="mt-14">
-                        <h2 className="text-[20px] leading-[28px] font-medium">{d.commandTitle}</h2>
+                    <section className="mt-24">
+                        <h2 className="l-display text-[30px] leading-[1.15] tracking-[-0.02em]">{d.commandTitle}</h2>
                         <p className="mt-2 text-[14px] text-[var(--l-ink-2)]">{d.commandDesc}</p>
                         <div className="mt-4">
                             <CommandBlock text={installCommand(release)} copyLabel={d.copy} copiedLabel={d.copied} />
                         </div>
                     </section>
 
-                    <section className="mt-14">
-                        <h2 className="text-[20px] leading-[28px] font-medium">{d.stepsTitle}</h2>
+                    <section className="mt-24">
+                        <h2 className="l-display text-[30px] leading-[1.15] tracking-[-0.02em]">{d.stepsTitle}</h2>
                         <ol className="mt-6 space-y-6">
                             {d.steps.map((s, i) => (
                                 <li key={s.title} className="flex gap-4">
-                                    <span className="l-mono pt-[2px] text-[12px] text-[var(--l-ink-3)]">{String(i + 1).padStart(2, "0")}</span>
+                                    <span className="l-num w-8 shrink-0 text-[22px] leading-[1.2] text-[var(--l-brand)]">{String(i + 1).padStart(2, "0")}</span>
                                     <div>
-                                        <h3 className="text-[15px] leading-[22px] font-medium">{s.title}</h3>
-                                        <p className="mt-1 text-[14px] leading-[22px] text-[var(--l-ink-2)]">{s.desc}</p>
+                                        <h3 className="l-h3">{s.title}</h3>
+                                        <p className="l-body mt-1">{s.desc}</p>
                                     </div>
                                 </li>
                             ))}
                         </ol>
                     </section>
 
-                    <section className="mt-14 border-t border-[var(--l-line)] pt-12">
-                        <h2 className="text-[20px] leading-[28px] font-medium">{t.landing.pricing.requirementsTitle}</h2>
-                        <ul className="mt-6 space-y-3 text-[14px] leading-[22px] text-[var(--l-ink-2)]">
+                    <section className="mt-24">
+                        <h2 className="l-display text-[30px] leading-[1.15] tracking-[-0.02em]">{t.landing.pricing.requirementsTitle}</h2>
+                        <ul className="mt-6 space-y-3 text-[16px] leading-[1.6] text-[var(--l-ink-2)]">
                             {t.landing.pricing.requirements.map((r) => (
                                 <li key={r} className="flex gap-3">
-                                    <Check className="mt-[3px] h-4 w-4 shrink-0 text-[var(--l-ink-3)]" strokeWidth={1.5} />
+                                    <Check className="mt-[5px] h-4 w-4 shrink-0 text-[var(--l-brand)]" strokeWidth={1.5} />
                                     {r}
                                 </li>
                             ))}
@@ -107,8 +107,8 @@ export default function TelechargerContent() {
                     </section>
 
                     {release.sha256 && (
-                        <section className="mt-14">
-                            <h2 className="text-[20px] leading-[28px] font-medium">{d.integrityTitle}</h2>
+                        <section className="mt-24">
+                            <h2 className="l-display text-[30px] leading-[1.15] tracking-[-0.02em]">{d.integrityTitle}</h2>
                             <p className="mt-2 text-[14px] text-[var(--l-ink-2)]">{d.integrityDesc}</p>
                             <p className="mt-3 l-mono break-all text-[13px] text-[var(--l-ink-1)]">{release.sha256}</p>
                             <p className="mt-4 text-[14px] text-[var(--l-ink-2)]">{d.integrityCommand}</p>
