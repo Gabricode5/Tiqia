@@ -3,6 +3,7 @@ import { Instrument_Sans, Schibsted_Grotesk } from "next/font/google";
 import { LocaleProvider } from "@/lib/i18n/LocaleContext";
 import { BRAND_NAME, SITE_URL } from "@/lib/brand";
 import { JsonLd } from "@/components/JsonLd";
+import { MotionProvider } from "@/components/Reveal";
 import { OG_IMAGE, SITE_DESCRIPTION, SITE_TITLE, organizationJsonLd, softwareJsonLd, websiteJsonLd } from "@/lib/seo";
 import "./globals.css";
 
@@ -70,7 +71,7 @@ export default function RootLayout({
       >
         <JsonLd data={[organizationJsonLd, websiteJsonLd, softwareJsonLd]} />
         <LocaleProvider>
-          {children}
+          <MotionProvider>{children}</MotionProvider>
         </LocaleProvider>
       </body>
     </html>

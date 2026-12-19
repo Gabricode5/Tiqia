@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react"
 import { CtaBand, Label, MarketingFooter, MarketingHeader, Title } from "@/components/Marketing"
 import { MailtoLink } from "@/components/MailtoLink"
 import { ProductTabs } from "@/components/ProductTabs"
+import { RevealBlock } from "@/components/Reveal"
 import { btnPrimary, focusRing, navLink } from "@/lib/landing-ui"
 import { DEMO_MAILTO, TRIAL_MAILTO } from "@/lib/offers"
 
@@ -56,10 +57,12 @@ function EditorialRows({ label, title, items, intro }: {
                 {intro && <div className="l-body mt-8">{intro}</div>}
             </div>
             <ul className="lg:col-span-6 lg:col-start-7 lg:pt-12">
-                {items.map((b) => (
+                {items.map((b, i) => (
                     <li key={b.title} className="border-t border-[var(--l-line)] py-8 first:border-t-0 first:pt-0">
-                        <h3 className="l-h3">{b.title}</h3>
-                        <p className="l-body mt-3">{b.desc}</p>
+                        <RevealBlock delay={i * 0.08}>
+                            <h3 className="l-h3">{b.title}</h3>
+                            <p className="l-body mt-3">{b.desc}</p>
+                        </RevealBlock>
                     </li>
                 ))}
             </ul>
@@ -100,7 +103,7 @@ export default function HomeContent() {
                         </div>
                         <p className="l-small l-rise [--i:3] mt-6">Sans engagement. Installé et réglé avec vous.</p>
 
-                        <div className="l-rise [--i:4] mt-20 lg:mt-28">
+                        <div className="l-mask-reveal mt-20 lg:mt-28">
                             <ProductTabs />
                         </div>
                                         </div>
@@ -127,9 +130,11 @@ export default function HomeContent() {
                         <ol className="mt-20 grid md:grid-cols-3 gap-x-12 gap-y-12">
                             {STEPS.map((st, i) => (
                                 <li key={st.title}>
+                                    <RevealBlock delay={i * 0.1}>
                                     <span className="l-num block text-[44px] leading-none tracking-[-0.03em] text-[var(--l-brand)]">{String(i + 1).padStart(2, "0")}</span>
                                     <h3 className="l-h3 mt-6">{st.title}</h3>
                                     <p className="l-body mt-3">{st.desc}</p>
+                                    </RevealBlock>
                                 </li>
                             ))}
                         </ol>
