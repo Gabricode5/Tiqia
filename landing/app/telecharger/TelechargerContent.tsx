@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { Check, Copy, Download } from "lucide-react"
+import { Check, Download } from "lucide-react"
 import { SiteHeader } from "@/components/SiteHeader"
+import { SkipLink } from "@/components/Marketing"
+import { CopyButton } from "@/components/CopyButton"
 import { useLocale } from "@/lib/i18n/LocaleContext"
 import { btnPrimary, btnSecondary, focusRing, navLink } from "@/lib/landing-ui"
 import { CONTACT_EMAIL } from "@/lib/offers"
@@ -12,28 +14,12 @@ import { FALLBACK_RELEASE, fetchLatestRelease, installCommand, type Release } fr
 const formatSize = (bytes: number) => `${Math.round(bytes / 1_000_000)} Mo`
 
 function CommandBlock({ text, copyLabel, copiedLabel }: { text: string; copyLabel: string; copiedLabel: string }) {
-    const [copied, setCopied] = useState(false)
-    const copy = async () => {
-        try {
-            await navigator.clipboard.writeText(text)
-            setCopied(true)
-            setTimeout(() => setCopied(false), 2000)
-        } catch {
-            // Presse-papiers refusé : la commande reste sélectionnable à la main.
-        }
-    }
     return (
         <div className="relative rounded-[12px] border border-[var(--l-line)] bg-[var(--l-raised)]">
-            {/* À la ligne plutôt qu'en défilement : la commande reste lisible en entier, jamais sous le bouton. */}
+            {/* À la ligne plutôt qu'en défilement : la commande reste lisible en entier, jamais sous le bouton.
+                Rayon du bouton (pill) dans un bloc de 12 px avec 8 px de marge : rayons imbriqués cohérents. */}
             <pre className="l-mono whitespace-pre-wrap break-all px-4 py-4 pr-28 text-[13px] leading-[21px] text-[var(--l-ink-1)]"><code>{text}</code></pre>
-            <button
-                type="button"
-                onClick={copy}
-                className={`${btnSecondary} absolute right-2 top-2 h-8 gap-1.5 px-3 text-[12px]`}
-            >
-                {copied ? <Check className="h-3.5 w-3.5" strokeWidth={1.5} /> : <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />}
-                {copied ? copiedLabel : copyLabel}
-            </button>
+            <CopyButton text={text} label={copyLabel} copiedLabel={copiedLabel} size="sm" className="absolute right-2 top-2" />
         </div>
     )
 }
@@ -50,9 +36,10 @@ export default function TelechargerContent() {
     }, [])
 
     return (
-        <div className="landing force-light min-h-screen flex flex-col">
+        <div className="landing force-light min-h-dvh flex flex-col">
+            <SkipLink />
             <SiteHeader />
-            <main className="flex-1 px-6 md:px-8 pt-16 pb-20 lg:pt-24 lg:pb-28">
+            <main id="contenu" tabIndex={-1} className="outline-none flex-1 px-6 md:px-8 pt-16 pb-20 lg:pt-24 lg:pb-28">
                 <div className="max-w-[52rem] mx-auto">
                     <p className="l-mono text-[12px] text-[var(--l-ink-3)]">{d.eyebrow}</p>
                     <h1 className="mt-3 text-[36px] leading-[1.1] lg:text-[44px] font-medium tracking-[-0.03em]">{d.title}</h1>

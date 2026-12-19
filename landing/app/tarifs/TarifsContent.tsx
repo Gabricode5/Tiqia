@@ -2,6 +2,8 @@
 
 import { Check } from "lucide-react"
 import { CtaBand, Label, MarketingFooter, MarketingHeader, Title } from "@/components/Marketing"
+import { CopyButton } from "@/components/CopyButton"
+import { MailtoLink } from "@/components/MailtoLink"
 import { useLocale } from "@/lib/i18n/LocaleContext"
 import { btnPrimary, btnSecondary, navLink } from "@/lib/landing-ui"
 import { CONTACT_EMAIL, OFFERS, TRIAL_MAILTO, type PlanId } from "@/lib/offers"
@@ -15,10 +17,10 @@ export default function TarifsContent() {
     const titleStrong = p.title.slice(cut + 1)
 
     return (
-        <div className="landing force-light min-h-screen flex flex-col">
+        <div className="landing force-light min-h-dvh flex flex-col">
             <MarketingHeader />
 
-            <main className="flex-1 px-6 md:px-8 pt-16 pb-20 lg:pt-24 lg:pb-28">
+            <main id="contenu" tabIndex={-1} className="outline-none flex-1 px-6 md:px-8 pt-16 pb-20 lg:pt-24 lg:pb-28">
                 <div className="max-w-[1160px] mx-auto">
                     <Label>{p.eyebrow}</Label>
                     <Title as="h1" light={titleLight} strong={titleStrong} className="mt-5 max-w-[44rem] text-[38px] leading-[1.1] lg:text-[52px]" />
@@ -35,7 +37,7 @@ export default function TarifsContent() {
                                         {i === 0 && <p className="l-label text-[var(--l-brand)]">{p.recommended}</p>}
                                     </div>
                                     <p className="mt-6 flex items-baseline gap-2">
-                                        <span className="text-[48px] leading-none font-light tracking-[-0.02em] text-[var(--l-brand)]">{offer.price}</span>
+                                        <span className="l-display text-[52px] leading-none font-normal text-[var(--l-brand)]">{offer.price}</span>
                                         <span className="text-[14px] text-[var(--l-ink-3)]">{p.perYear}</span>
                                     </p>
                                     {!offer.custom && <p className="mt-2 text-[14px] text-[var(--l-ink-3)]">{plan.monthly}</p>}
@@ -49,9 +51,11 @@ export default function TarifsContent() {
                                         ))}
                                     </ul>
                                     <div className="mt-auto pt-8">
-                                        <a href={href} className={`${i === 0 ? btnPrimary : btnSecondary} w-full h-12 px-5 text-[15px]`}>
-                                            {offer.paymentLink ? p.buy : p.contact}
-                                        </a>
+                                        {offer.paymentLink ? (
+                                            <a href={href} className={`${i === 0 ? btnPrimary : btnSecondary} w-full h-12 px-5 text-[15px]`}>{p.buy}</a>
+                                        ) : (
+                                            <MailtoLink href={href} className={`${i === 0 ? btnPrimary : btnSecondary} w-full h-12 px-5 text-[15px]`}>{p.contact}</MailtoLink>
+                                        )}
                                     </div>
                                 </section>
                             )
@@ -89,10 +93,11 @@ export default function TarifsContent() {
                         </section>
                     </div>
 
-                    <p className="mt-16 text-[14px] text-[var(--l-ink-3)]">
-                        {p.questions}{" "}
+                    <div className="mt-16 flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-[var(--l-ink-3)]">
+                        <span>{p.questions}</span>
                         <a href={`mailto:${CONTACT_EMAIL}`} className={`${navLink} underline underline-offset-4`}>{CONTACT_EMAIL}</a>
-                    </p>
+                        <CopyButton text={CONTACT_EMAIL} label="Copier" size="sm" />
+                    </div>
                 </div>
             </main>
 
