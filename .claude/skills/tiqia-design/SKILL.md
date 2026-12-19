@@ -1,5 +1,5 @@
 ---
-name: design
+name: tiqia-design
 description: Checklist design maison de Tiqia (finition CSS, micro-interactions, anti « vibe codé », confiance et accessibilité). À utiliser pour concevoir, auditer ou retoucher une page du site tiqia.fr, de l'app ou un support visuel.
 ---
 
