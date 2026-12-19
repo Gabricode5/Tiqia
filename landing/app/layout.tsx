@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, IBM_Plex_Mono, IBM_Plex_Sans, Roboto } from "next/font/google";
+import { Geist, Geist_Mono, IBM_Plex_Mono, IBM_Plex_Sans, Inter, Roboto } from "next/font/google";
 import { LocaleProvider } from "@/lib/i18n/LocaleContext";
 import { BRAND_NAME, SITE_URL } from "@/lib/brand";
 import { JsonLd } from "@/components/JsonLd";
@@ -23,6 +23,13 @@ const plexSans = IBM_Plex_Sans({
   variable: "--font-plex-sans",
   subsets: ["latin"],
   weight: ["400", "500"],
+});
+
+// Police de la charte Tiqia (plaquette v11), appliquée via la classe .landing.
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700"],
 });
 
 const plexMono = IBM_Plex_Mono({
@@ -76,7 +83,7 @@ export default function RootLayout({
   return (
     <html lang="fr" className={roboto.variable} suppressHydrationWarning>
       <body suppressHydrationWarning
-        className={`${geistSans.variable} ${geistMono.variable} ${plexSans.variable} ${plexMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${plexSans.variable} ${plexMono.variable} ${inter.variable} antialiased`}
       >
         <JsonLd data={[organizationJsonLd, websiteJsonLd, softwareJsonLd]} />
         <LocaleProvider>

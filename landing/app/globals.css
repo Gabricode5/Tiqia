@@ -71,22 +71,38 @@
   }
 }
 
-/* Page d'accueil (2026-11-28) : rampe "encre" teintée vers le marine de marque,
-   un seul accent (--brand), IBM Plex. Portée limitée à .landing (les pages légales
-   gardent leur style). */
+/* Charte Tiqia (2026-12-19), alignée sur la plaquette v11 : Inter, encre #111418, gris #6b7280,
+   un seul accent bleu #1e4de6, teinte #f2f5fe pour les mises en avant, fond blanc.
+   Portée limitée à .landing (les pages légales gardent leur style). */
 .landing {
-  --l-bg: #f5f7fa;
+  --l-bg: #ffffff;
   --l-card: #ffffff;
-  --l-raised: #eceff4;
-  --l-line: rgba(10, 24, 50, 0.08);
-  --l-ink-1: #0a1832;
-  --l-ink-2: #4b5565;
-  --l-ink-3: #6b7487;
+  --l-raised: #f2f5fe;
+  --l-tint: #f2f5fe;
+  --l-line: #e5e7eb;
+  --l-ink-1: #111418;
+  --l-ink-2: #6b7280;
+  --l-ink-3: #6b7280;
+  --l-brand: #1e4de6;
   --l-brand-hover: #1a43cc;
   --l-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  font-family: var(--font-plex-sans), system-ui, sans-serif;
+  font-family: var(--font-inter), system-ui, sans-serif;
   background: var(--l-bg);
   color: var(--l-ink-1);
+  -webkit-font-smoothing: antialiased;
+}
+/* Label de section en petites capitales espacées (plaquette : letter-spacing ~2.4pt). */
+.landing .l-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+/* Capture produit réelle : coins arrondis et ombre très douce. */
+.landing .l-shot {
+  border-radius: 10px;
+  border: 1px solid var(--l-line);
+  box-shadow: 0 1px 2px rgba(17, 20, 24, 0.04), 0 12px 32px rgba(17, 20, 24, 0.08);
 }
 .landing .l-mono {
   font-family: var(--font-plex-mono), ui-monospace, monospace;

@@ -17,13 +17,15 @@ export type PlanId = "on-premise" | "hebergee"
 
 const httpsOnly = (url: string | undefined) => (url && url.startsWith("https://") ? url : null)
 
-export const OFFERS: Record<PlanId, { price: string; paymentLink: string | null }> = {
+export const OFFERS: Record<PlanId, { price: string; custom: boolean; paymentLink: string | null }> = {
     "on-premise": {
-        price: process.env.NEXT_PUBLIC_GLPI_PRICE_ONPREM?.trim() || "5 900 € HT",
+        price: process.env.NEXT_PUBLIC_GLPI_PRICE_ONPREM?.trim() || "5 900 €",
+        custom: Boolean(process.env.NEXT_PUBLIC_GLPI_PRICE_ONPREM?.trim()),
         paymentLink: httpsOnly(process.env.NEXT_PUBLIC_STRIPE_LINK_ONPREM?.trim()),
     },
     hebergee: {
-        price: process.env.NEXT_PUBLIC_GLPI_PRICE_HOSTED?.trim() || "3 900 € HT",
+        price: process.env.NEXT_PUBLIC_GLPI_PRICE_HOSTED?.trim() || "3 900 €",
+        custom: Boolean(process.env.NEXT_PUBLIC_GLPI_PRICE_HOSTED?.trim()),
         paymentLink: httpsOnly(process.env.NEXT_PUBLIC_STRIPE_LINK_HOSTED?.trim()),
     },
 }
@@ -32,3 +34,18 @@ export function orderMailto(planName: string): string {
     const subject = `Commande Tiqia pour GLPI — ${planName}`
     return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}`
 }
+
+// Appels à l'action du site (refonte 2026-12-19). Pas de formulaire : le site est statique,
+// la demande arrive par e-mail avec un objet reconnaissable et quelques questions de cadrage.
+const mailto = (subject: string, body: string) =>
+    `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+
+export const TRIAL_MAILTO = mailto(
+    "Essai gratuit de 14 jours",
+    "Bonjour,\n\nNous souhaitons démarrer l'essai gratuit de 14 jours de Tiqia.\n\nOrganisation\nOutil de support (GLPI, Jira Service Management Cloud, autre)\nNombre de techniciens\nTéléphone\n\nMerci.",
+)
+
+export const DEMO_MAILTO = mailto(
+    "Demande de démonstration",
+    "Bonjour,\n\nNous aimerions voir Tiqia sur nos propres tickets.\n\nOrganisation\nOutil de support\nCréneaux possibles\n\nMerci.",
+)
