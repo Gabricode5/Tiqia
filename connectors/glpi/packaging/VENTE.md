@@ -65,8 +65,8 @@ Dans Render, service **smartticket-landing** › *Environment* :
 
 | Variable | Exemple |
 | --- | --- |
-| `NEXT_PUBLIC_GLPI_PRICE_ONPREM` | `1 900 € HT` |
-| `NEXT_PUBLIC_GLPI_PRICE_HOSTED` | `2 900 € HT` |
+| `NEXT_PUBLIC_GLPI_PRICE_ONPREM` | `5 900 € HT` |
+| `NEXT_PUBLIC_GLPI_PRICE_HOSTED` | `3 900 € HT` |
 | `NEXT_PUBLIC_STRIPE_LINK_ONPREM` | `https://buy.stripe.com/...` |
 | `NEXT_PUBLIC_STRIPE_LINK_HOSTED` | `https://buy.stripe.com/...` |
 | `NEXT_PUBLIC_DOWNLOAD_BASE_URL` | `https://telechargement.tiqia.fr` (même valeur que `TIQIA_DOWNLOAD_BASE_URL`) |
