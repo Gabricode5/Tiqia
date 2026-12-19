@@ -9,7 +9,7 @@ import { MailtoLink } from "@/components/MailtoLink"
 import { RevealText } from "@/components/Reveal"
 import { BRAND_NAME } from "@/lib/brand"
 import { btnBase, btnPrimary, focusRing, navLink } from "@/lib/landing-ui"
-import { TRIAL_MAILTO } from "@/lib/offers"
+import { DEMO_MAILTO, TRIAL_MAILTO } from "@/lib/offers"
 
 // Briques communes des pages marketing (accueil, tarifs, faq, comparatif), charte plaquette v11.
 
@@ -110,7 +110,7 @@ export function MarketingHeader() {
                         ))}
                     </nav>
                     <div className="flex items-center gap-2">
-                        <MailtoLink href={TRIAL_MAILTO} className={`${btnPrimary} h-11 px-5 text-[14px]`}>
+                        <MailtoLink href={TRIAL_MAILTO} ripple={{ color: "oklch(1 0 0)" }} className={`${btnPrimary} h-11 px-5 text-[14px]`}>
                             <span className="sm:hidden">Essai gratuit</span>
                             <span className="hidden sm:inline">Essai gratuit 14 jours</span>
                         </MailtoLink>
@@ -156,9 +156,14 @@ export function CtaBand() {
                     Essayez Tiqia 14 jours, <em>gratuitement.</em>
                 </h2>
                 <p className="mt-6 text-[18px] leading-[1.6] text-white/75">Sur vos propres tickets, sans engagement.</p>
-                <MailtoLink href={TRIAL_MAILTO} className={`${btnBase} mt-10 h-13 px-8 text-[16px] bg-white text-[var(--l-brand)] hover:bg-[var(--l-tint)] focus-visible:ring-white focus-visible:ring-offset-[var(--l-brand)]`}>
-                    Démarrer l&apos;essai gratuit
-                </MailtoLink>
+                <div className="mt-10 flex flex-col sm:flex-row sm:items-center gap-x-8 gap-y-5">
+                    <MailtoLink href={TRIAL_MAILTO} ripple={{ color: "oklch(0.5 0.235 265)" }} className={`${btnBase} self-start h-13 px-8 text-[16px] bg-white text-[var(--l-brand)] hover:bg-[var(--l-tint)] focus-visible:ring-white focus-visible:ring-offset-[var(--l-brand)]`}>
+                        Démarrer l&apos;essai gratuit
+                    </MailtoLink>
+                    <MailtoLink href={DEMO_MAILTO} className="self-start inline-flex items-center min-h-11 rounded-full text-[16px] font-medium text-white underline decoration-white/40 underline-offset-[6px] hover:decoration-white outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--l-brand)]">
+                        Ou demander une démonstration
+                    </MailtoLink>
+                </div>
             </div>
         </section>
     )

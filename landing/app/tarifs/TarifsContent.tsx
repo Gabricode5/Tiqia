@@ -4,6 +4,7 @@ import { Check } from "lucide-react"
 import { CtaBand, Label, MarketingFooter, MarketingHeader, Title } from "@/components/Marketing"
 import { CopyButton } from "@/components/CopyButton"
 import { MailtoLink } from "@/components/MailtoLink"
+import { RevealBlock } from "@/components/Reveal"
 import { useLocale } from "@/lib/i18n/LocaleContext"
 import { btnPrimary, btnSecondary, navLink } from "@/lib/landing-ui"
 import { CONTACT_EMAIL, OFFERS, TRIAL_MAILTO, type PlanId } from "@/lib/offers"
@@ -31,7 +32,8 @@ export default function TarifsContent() {
                             const offer = OFFERS[plan.id as PlanId]
                             const href = offer.paymentLink ?? TRIAL_MAILTO
                             return (
-                                <section key={plan.id} className={`flex flex-col rounded-[28px] p-8 lg:p-12 ${i === 0 ? "bg-[var(--l-tint)]" : "shadow-[inset_0_0_0_1px_var(--l-line)]"}`}>
+                                <RevealBlock key={plan.id} delay={i * 0.1} className="flex">
+                                <section className={`flex flex-1 flex-col rounded-[28px] p-8 lg:p-12 ${i === 0 ? "bg-[var(--l-tint)]" : "shadow-[inset_0_0_0_1px_var(--l-line)]"}`}>
                                     <div className="flex items-center justify-between gap-4">
                                         <h2 className="l-label text-[var(--l-ink-1)]">{plan.name}</h2>
                                         {i === 0 && <p className="l-label text-[var(--l-brand)]">{p.recommended}</p>}
@@ -54,10 +56,11 @@ export default function TarifsContent() {
                                         {offer.paymentLink ? (
                                             <a href={href} className={`${i === 0 ? btnPrimary : btnSecondary} w-full h-13 px-5 text-[16px]`}>{p.buy}</a>
                                         ) : (
-                                            <MailtoLink href={href} className={`${i === 0 ? btnPrimary : btnSecondary} w-full h-13 px-5 text-[16px]`}>{p.contact}</MailtoLink>
+                                            <MailtoLink href={href} ripple={i === 0 ? { color: "oklch(1 0 0)" } : undefined} className={`${i === 0 ? btnPrimary : btnSecondary} w-full h-13 px-5 text-[16px]`}>{p.contact}</MailtoLink>
                                         )}
                                     </div>
                                 </section>
+                                </RevealBlock>
                             )
                         })}
                     </div>

@@ -1,14 +1,11 @@
 "use client"
 
-import { useState } from "react"
-import { motion } from "motion/react"
+import { ProductTabs } from "@/components/ProductTabs"
 import { Label, MarketingFooter, MarketingHeader, Title } from "@/components/Marketing"
 import { CopyButton } from "@/components/CopyButton"
 import { RevealBlock } from "@/components/Reveal"
 import { RippleButton } from "@/components/magicui/ripple-button"
-import { Safari } from "@/components/magicui/safari"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { focusRing } from "@/lib/landing-ui"
 
 // Étape 1 « designer » : l'identité posée sur une seule page, avant de l'appliquer partout.
@@ -58,41 +55,6 @@ function Block({ id, label, title, children }: { id: string; label: string; titl
 
 // Onglets : Radix (via shadcn/ui) pour l'accessibilité, indicateur qui glisse avec Motion
 // (moteur d'animation de Magic UI, layoutId partagé).
-function SlidingTabs() {
-    const [value, setValue] = useState("glpi")
-    const tabs = [
-        { id: "glpi", label: "GLPI", src: "/capture-glpi.webp" },
-        { id: "jsm", label: "Jira Service Management", src: "/capture-jsm.webp" },
-    ]
-    return (
-        <Tabs value={value} onValueChange={setValue} className="gap-8">
-            <TabsList className="h-auto rounded-full bg-[var(--l-raised)] p-1 shadow-[inset_0_0_0_1px_var(--l-line)]">
-                {tabs.map((t) => (
-                    <TabsTrigger
-                        key={t.id}
-                        value={t.id}
-                        className={`relative min-h-11 flex-none rounded-full px-5 text-[15px] font-medium text-[var(--l-ink-3)] data-[state=active]:bg-transparent data-[state=active]:text-[var(--l-ink-1)] data-[state=active]:shadow-none ${focusRing}`}
-                    >
-                        {value === t.id && (
-                            <motion.span
-                                layoutId="tab-indicator"
-                                transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                                className="absolute inset-0 rounded-full bg-white shadow-[0_0_0_1px_var(--l-line),0_2px_6px_-2px_oklch(0.19_0.009_255.6/0.18)]"
-                            />
-                        )}
-                        <span className="relative z-10">{t.label}</span>
-                    </TabsTrigger>
-                ))}
-            </TabsList>
-            {tabs.map((t) => (
-                <TabsContent key={t.id} value={t.id} forceMount className="data-[state=inactive]:hidden">
-                    <Safari url="support.votre-organisation.fr" imageSrc={t.src} mode="simple" className="drop-shadow-[0_24px_40px_oklch(0.19_0.009_255.6/0.16)]" />
-                </TabsContent>
-            ))}
-        </Tabs>
-    )
-}
-
 export default function IdentiteContent() {
     return (
         <div className="landing min-h-dvh flex flex-col">
@@ -208,7 +170,7 @@ export default function IdentiteContent() {
                             <p className="l-h3">Capture produit dans un navigateur, onglets glissants</p>
                             <Spec>Magic UI · Safari + Blur Fade · shadcn/ui Tabs (Radix) avec indicateur Motion</Spec>
                             <RevealBlock className="mt-8">
-                                <SlidingTabs />
+                                <ProductTabs />
                             </RevealBlock>
                         </div>
                     </div>
