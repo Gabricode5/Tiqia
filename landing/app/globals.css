@@ -5,7 +5,6 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-text), system-ui, sans-serif;
-  --font-serif: var(--font-display), Georgia, serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   /* Tokens de marque (2026-08-26) — mêmes valeurs que frontend/app/globals.css, source
      unique de vérité = le logo. Constantes, cette app est mono-thème (pas de .dark). */
@@ -75,7 +74,7 @@
 /* Charte Tiqia, passe premium (2026-12-19). Couleurs de la plaquette exprimées en OKLCH :
    encre #111418, gris #6b7280, un seul accent bleu #1e4de6, teinte #f2f5fe, fond blanc.
    Bordures = encre en transparence, elles se fondent sur le blanc comme sur la teinte.
-   Deux polices : Newsreader (titres, --font-display) et Instrument Sans (texte, --font-text).
+   Deux polices : Schibsted Grotesk (titres, --font-display) et Instrument Sans (texte, --font-text). Aucun italique.
    Portée limitée à .landing. */
 .landing {
   --l-bg: oklch(1 0 0);
@@ -111,13 +110,19 @@
 
 /* ---- Échelle typographique ---- */
 .landing .l-display {
-  font-family: var(--font-display), Georgia, serif;
-  font-optical-sizing: auto;
+  font-family: var(--font-display), system-ui, sans-serif;
   font-weight: 400;
   text-wrap: balance;
 }
+/* Mot clé d'un titre : jamais d'italique (choix de Gab), il ressort par la graisse,
+   et par la couleur dans le hero. */
 .landing .l-display em {
-  font-style: italic;
+  font-style: normal;
+  font-weight: 600;
+}
+.landing .l-h1,
+.landing .l-h1 em {
+  font-weight: 500;
 }
 .landing .l-h1 {
   font-size: clamp(2.75rem, 1.55rem + 4.4vw, 4.75rem); /* 44 → 76 px */
@@ -167,7 +172,7 @@
   line-height: 1;
 }
 .landing .l-num {
-  font-family: var(--font-display), Georgia, serif;
+  font-family: var(--font-display), system-ui, sans-serif;
   font-variant-numeric: lining-nums tabular-nums;
 }
 

@@ -37,7 +37,7 @@ export default function FaqPage() {
                         {FAQ.map(({ q, a }, i) => (
                             <details key={q} className="l-faq group" open={i === 0}>
                                 <summary className={`flex cursor-pointer list-none items-start justify-between gap-6 py-8 text-left rounded-[6px] ${focusRing}`}>
-                                    <h2 className="l-display text-[24px] leading-[1.25] tracking-[-0.015em]">{q}</h2>
+                                    <h2 className="l-display text-[22px] leading-[1.3] tracking-[-0.015em] font-medium">{q}</h2>
                                     <span className="mt-[3px] inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--l-line)] text-[var(--l-ink-2)] group-hover:text-[var(--l-ink-1)]">
                                         <Plus className="l-faq-icon h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
                                     </span>

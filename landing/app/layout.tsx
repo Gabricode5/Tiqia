@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Instrument_Sans, Newsreader } from "next/font/google";
+import { Instrument_Sans, Schibsted_Grotesk } from "next/font/google";
 import { LocaleProvider } from "@/lib/i18n/LocaleContext";
 import { BRAND_NAME, SITE_URL } from "@/lib/brand";
 import { JsonLd } from "@/components/JsonLd";
@@ -7,18 +7,17 @@ import { OG_IMAGE, SITE_DESCRIPTION, SITE_TITLE, organizationJsonLd, softwareJso
 import "./globals.css";
 
 // Deux familles seulement pour tout le site (skill design, passe premium 2026-12-19) :
-// Newsreader pour les titres, Instrument Sans pour le texte (pages légales comprises).
-// Le code et les empreintes utilisent la police mono du système : aucun fichier à charger.
+// Schibsted Grotesk pour les titres, Instrument Sans pour le texte (pages légales comprises).
+// Aucun italique. Le code et les empreintes utilisent la police mono du système.
 const text = Instrument_Sans({
   variable: "--font-text",
   subsets: ["latin"],
   display: "swap",
 });
 
-const display = Newsreader({
+const display = Schibsted_Grotesk({
   variable: "--font-display",
   subsets: ["latin"],
-  style: ["normal", "italic"],
   display: "swap",
 });
 

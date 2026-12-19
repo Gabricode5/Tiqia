@@ -35,7 +35,7 @@ export function Label({ children, className = "", muted = false }: { children: R
     return <p className={`l-label ${muted ? "text-[var(--l-ink-3)]" : "text-[var(--l-brand)]"} ${className}`}>{children}</p>
 }
 
-// Titre de la charte : Newsreader, grand et serré, un seul passage en italique par titre
+// Titre de la charte : Schibsted Grotesk, grand et serré, un seul mot clé en gras par titre
 // (en bleu si accent). Tailles fixées par l'échelle de globals.css, pas par page.
 const TITLE_SIZE = { hero: "l-h1", page: "l-h1-page", section: "l-h2" } as const
 
