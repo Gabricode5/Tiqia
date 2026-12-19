@@ -13,7 +13,7 @@ function DrawnCheck({ className }: { className?: string }) {
     )
 }
 
-// Bouton « copier » qui devient une coche (retour immédiat, < 0,4 s).
+// Bouton « copier » qui devient une coche (retour immédiat, < 0,4 s), avec impulsion de succès.
 export function CopyButton({ text, label = "Copier", copiedLabel = "Copié", className = "", size = "md" }: {
     text: string; label?: string; copiedLabel?: string; className?: string; size?: "sm" | "md"
 }) {
@@ -34,8 +34,14 @@ export function CopyButton({ text, label = "Copier", copiedLabel = "Copié", cla
     const dims = size === "sm" ? "h-8 gap-1.5 px-3 text-[12px]" : "h-11 gap-2 px-4 text-[14px]"
     const icon = size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"
     return (
-        <button type="button" onClick={copy} className={`${btnSecondary} ${dims} ${className}`}>
-            {copied ? <DrawnCheck className={`${icon} text-[var(--l-brand)]`} /> : <Copy className={icon} strokeWidth={1.5} />}
+        <button type="button" onClick={copy} className={`${btnSecondary} ${dims} ${copied ? "l-pulse" : ""} ${className}`}>
+            {/* Les deux icônes sont superposées : fondu enchaîné avec flou, la coche se trace. */}
+            <span className="l-swap" aria-hidden>
+                <Copy data-on={!copied} className={icon} strokeWidth={1.5} />
+                <span data-on={copied} className="inline-flex">
+                    {copied && <DrawnCheck className={`${icon} text-[var(--l-brand)]`} />}
+                </span>
+            </span>
             <span aria-live="polite">{copied ? copiedLabel : label}</span>
         </button>
     )

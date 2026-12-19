@@ -24,6 +24,8 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  /* Magic UI ripple-button */
+  --animate-rippling: rippling var(--duration) ease-out;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -125,8 +127,8 @@
   font-weight: 500;
 }
 .landing .l-h1 {
-  font-size: clamp(2.75rem, 1.55rem + 4.4vw, 4.75rem); /* 44 → 76 px */
-  line-height: 1.03;
+  font-size: clamp(2.75rem, 1.4rem + 4vw, 4.5rem); /* 44 px mobile, 56 px dès 840 px, 72 px max */
+  line-height: 1.06;
   letter-spacing: -0.035em;
 }
 .landing .l-h1-page {
@@ -207,6 +209,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Magic UI ripple-button (keyframes fournies par son registre). */
+@keyframes rippling {
+  0% { opacity: 1; }
+  100% { transform: scale(2); opacity: 0; }
+}
+
 /* Lien d'évitement : invisible tant qu'il n'a pas le focus clavier. */
 .l-skip {
   position: fixed;
@@ -285,6 +293,44 @@
   pointer-events: none;
 }
 
+/* Révélation par masque (conseil UX n°5) : la capture du hero se dévoile de haut en bas. */
+.landing .l-mask-reveal {
+  animation: l-mask 900ms var(--l-ease) 280ms both;
+}
+@keyframes l-mask {
+  from { clip-path: inset(0 0 100% 0 round var(--l-r-outer)); }
+  to { clip-path: inset(0 0 0 0 round var(--l-r-outer)); }
+}
+
+/* Succès confirmé par une impulsion (conseil n°1) : un anneau bleu s'élargit puis s'efface. */
+.landing .l-pulse {
+  animation: l-pulse 600ms var(--l-ease);
+}
+@keyframes l-pulse {
+  0% { box-shadow: 0 0 0 0 oklch(0.5 0.235 265 / 0.35); }
+  100% { box-shadow: 0 0 0 10px oklch(0.5 0.235 265 / 0); }
+}
+
+/* Changement d'icône en fondu enchaîné avec flou (conseil n°3). */
+.landing .l-swap {
+  display: inline-grid;
+}
+.landing .l-swap > * {
+  grid-area: 1 / 1;
+  transition: opacity 200ms var(--l-ease), filter 200ms var(--l-ease), transform 200ms var(--l-ease);
+}
+.landing .l-swap > [data-on="false"] {
+  opacity: 0;
+  filter: blur(3px);
+  transform: scale(0.7);
+}
+
+/* Fond assombri derrière le menu mobile (conseil n°6). */
+.landing .l-backdrop {
+  animation: l-fade 220ms var(--l-ease) both;
+}
+@keyframes l-fade { from { opacity: 0; } to { opacity: 1; } }
+
 /* Toast : glisse depuis le bas, se pose. */
 .landing .l-toast {
   animation: l-toast-in 260ms var(--l-ease) both;
@@ -303,13 +349,45 @@
 @keyframes l-draw { to { stroke-dashoffset: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
+  .landing .l-reveal,
+  .landing .l-reveal * {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
   .landing .l-rise,
   .landing .l-menu,
+  .landing .l-mask-reveal,
+  .landing .l-pulse,
+  .landing .l-backdrop,
   .landing .l-toast { animation: none; }
   .landing .l-check path { animation: none; stroke-dashoffset: 0; }
   .landing .l-faq::details-content,
+  .landing .l-swap > *,
   .landing .l-faq .l-faq-icon,
   .landing .l-tabs-indicator,
   .landing .l-tab-panels > * { transition: none; }
   .landing *, .landing *::before, .landing *::after { scroll-behavior: auto !important; }
 }
+
+/* Entête sans trait : il se fond dans la page. Le flou déborde un peu sous l'entête
+   et s'efface en dégradé, pour qu'aucune ligne nette ne sépare l'entête du contenu. */
+.landing .l-header { isolation: isolate; }
+.landing .l-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -28px 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, oklch(1 0 0 / 0.86) 55%, oklch(1 0 0 / 0));
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .landing .l-header::before { background: linear-gradient(to bottom, oklch(1 0 0 / 0.97) 60%, oklch(1 0 0 / 0)); }
+}
+/* Menu mobile ouvert : panneau plein, le fond assombri ne doit pas transparaître. */
+.landing .l-header[data-open] { background: oklch(1 0 0); }
+.landing .l-header[data-open]::before { display: none; }

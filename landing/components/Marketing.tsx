@@ -6,6 +6,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Menu, X } from "lucide-react"
 import { MailtoLink } from "@/components/MailtoLink"
+import { RevealText } from "@/components/Reveal"
 import { BRAND_NAME } from "@/lib/brand"
 import { btnBase, btnPrimary, focusRing, navLink } from "@/lib/landing-ui"
 import { TRIAL_MAILTO } from "@/lib/offers"
@@ -39,13 +40,18 @@ export function Label({ children, className = "", muted = false }: { children: R
 // (en bleu si accent). Tailles fixées par l'échelle de globals.css, pas par page.
 const TITLE_SIZE = { hero: "l-h1", page: "l-h1-page", section: "l-h2" } as const
 
+// Les titres de section apparaissent mot à mot au défilement (Magic UI). Les h1 restent
+// immédiats : ils portent le premier affichage et ne doivent jamais attendre le JavaScript.
 export function Title({ light, strong, accent = false, as: Tag = "h2", size = "section", className = "" }: {
     light: string; strong: string; accent?: boolean; as?: "h1" | "h2"; size?: keyof typeof TITLE_SIZE; className?: string
 }) {
+    const animate = Tag === "h2"
     return (
         <Tag className={`l-display ${TITLE_SIZE[size]} text-[var(--l-ink-1)] ${className}`}>
-            {light}{" "}
-            <em className={accent ? "text-[var(--l-brand)]" : ""}>{strong}</em>
+            {animate ? <RevealText>{light}</RevealText> : light}{" "}
+            <em className={accent ? "text-[var(--l-brand)]" : ""}>
+                {animate ? <RevealText delay={0.15}>{strong}</RevealText> : strong}
+            </em>
         </Tag>
     )
 }
@@ -78,7 +84,15 @@ export function MarketingHeader() {
     return (
         <>
             <SkipLink />
-            <header className="sticky top-0 z-50 border-b border-[var(--l-line)] bg-white/85 backdrop-blur-md px-6 md:px-8">
+            {/* Fond assombri derrière le menu mobile : hors du header, dont le flou créerait un repère. */}
+            {open && (
+                <div
+                    aria-hidden
+                    onClick={() => setOpen(false)}
+                    className="l-backdrop md:hidden fixed inset-0 z-40 bg-[oklch(0.19_0.009_255.6/0.28)]"
+                />
+            )}
+            <header data-open={open ? "" : undefined} className="l-header sticky top-0 z-50 px-6 md:px-8">
                 <div className={`${CONTAINER} h-[var(--l-header-h)] flex items-center justify-between gap-6`}>
                     <Link href="/" className={`inline-flex items-center min-h-11 rounded-[6px] ${focusRing}`}>
                         <Image src="/logo-Tiqia-noir.png" alt={`${BRAND_NAME}, accueil`} width={77} height={32} className="h-7 w-auto" priority />
@@ -114,7 +128,7 @@ export function MarketingHeader() {
                     </div>
                 </div>
                 {open && (
-                    <nav id="menu-mobile" aria-label="Navigation principale" className="l-menu md:hidden -mx-6 border-t border-[var(--l-line)] bg-white px-6 py-2 flex flex-col text-[16px]">
+                    <nav id="menu-mobile" aria-label="Navigation principale" className="l-menu md:hidden -mx-6 px-6 py-2 flex flex-col text-[16px]">
                         {NAV.map((a) => (
                             <Link
                                 key={a.href}
