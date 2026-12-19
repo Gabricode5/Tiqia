@@ -1,10 +1,9 @@
 import Link from "next/link"
 import { JsonLd } from "@/components/JsonLd"
-import { SiteFooter } from "@/components/SiteFooter"
-import { SiteHeader } from "@/components/SiteHeader"
+import { CtaBand, Label, MarketingFooter, MarketingHeader, Title } from "@/components/Marketing"
 import { SITE_URL } from "@/lib/brand"
 import { btnPrimary, navLink } from "@/lib/landing-ui"
-import { CONTACT_EMAIL } from "@/lib/offers"
+import { TRIAL_MAILTO } from "@/lib/offers"
 import { pageMetadata } from "@/lib/seo"
 
 // Page comparative factuelle. Sources GLPI AI : documentation publique de l'éditeur
@@ -36,7 +35,12 @@ const ROWS: { label: string; glpiAi: string; tiqia: string }[] = [
     {
         label: "Source des réponses",
         glpiAi: "Selon le paramétrage, dont indexation optionnelle des tickets et articles",
-        tiqia: "Votre documentation interne (procédures, FAQ, modes opératoires)",
+        tiqia: "Votre documentation interne, source citée dans chaque suggestion",
+    },
+    {
+        label: "Quand la documentation ne couvre pas la demande",
+        glpiAi: "Selon le paramétrage",
+        tiqia: "Rien n'est proposé",
     },
     {
         label: "Validation humaine",
@@ -51,7 +55,7 @@ const ROWS: { label: string; glpiAi: string; tiqia: string }[] = [
     {
         label: "Prix",
         glpiAi: "Inclus dans l'abonnement GLPI Network",
-        tiqia: "5 900 € HT par an on-premise, 3 900 € HT par an Cloud, techniciens illimités",
+        tiqia: "5 900 € HT par an sur votre serveur, 3 900 € HT par an en Cloud, techniciens illimités",
     },
 ]
 
@@ -66,21 +70,18 @@ const articleJsonLd = {
     publisher: { "@id": `${SITE_URL}/#organization` },
 }
 
-const DEMO_MAILTO = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Demande de démo")}`
 
 export default function ComparatifPage() {
     return (
         <div className="landing force-light min-h-screen flex flex-col">
             <JsonLd data={articleJsonLd} />
-            <SiteHeader showLocale={false} />
+            <MarketingHeader />
 
             <main className="flex-1 px-6 md:px-8 pt-16 pb-20 lg:pt-24 lg:pb-28">
                 <article className="max-w-[56rem] mx-auto">
-                    <p className="l-mono text-[12px] text-[var(--l-ink-3)]">Comparatif</p>
-                    <h1 className="mt-3 text-[36px] leading-[1.1] lg:text-[44px] font-medium tracking-[-0.03em]">
-                        Tiqia ou GLPI AI, quelle solution pour votre GLPI ?
-                    </h1>
-                    <p className="mt-5 text-[17px] leading-[27px] text-[var(--l-ink-2)]">
+                    <Label>Comparatif</Label>
+                    <Title as="h1" light="Tiqia ou GLPI AI," strong="quelle solution pour votre GLPI ?" className="mt-5 text-[38px] leading-[1.1] lg:text-[52px]" />
+                    <p className="mt-5 text-[17px] leading-[27px] text-[var(--l-ink-3)]">
                         GLPI AI est le module de l&apos;éditeur de GLPI, réservé aux abonnés GLPI Network. C&apos;est une
                         boîte à outils complète que votre équipe paramètre elle-même. Tiqia fait une seule chose, préparer
                         dans chaque ticket la réponse aux demandes que votre documentation couvre déjà, et vous est livré
@@ -94,15 +95,15 @@ export default function ComparatifPage() {
                                 <tr className="border-b border-[var(--l-line)]">
                                     <th scope="col" className="p-4 font-medium text-[var(--l-ink-3)]">Critère</th>
                                     <th scope="col" className="p-4 font-medium">GLPI AI</th>
-                                    <th scope="col" className="p-4 font-medium">Tiqia pour GLPI</th>
+                                    <th scope="col" className="p-4 font-semibold text-[var(--l-brand)] bg-[var(--l-tint)]">Tiqia</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-[var(--l-line)]">
                                 {ROWS.map((r) => (
                                     <tr key={r.label} className="align-top">
                                         <th scope="row" className="p-4 font-medium text-[var(--l-ink-1)]">{r.label}</th>
-                                        <td className="p-4 text-[var(--l-ink-2)]">{r.glpiAi}</td>
-                                        <td className="p-4 text-[var(--l-ink-2)]">{r.tiqia}</td>
+                                        <td className="p-4 text-[var(--l-ink-3)]">{r.glpiAi}</td>
+                                        <td className="p-4 text-[var(--l-ink-1)] bg-[var(--l-tint)]">{r.tiqia}</td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -112,14 +113,14 @@ export default function ComparatifPage() {
                     <section className="mt-14 grid md:grid-cols-2 gap-10">
                         <div>
                             <h2 className="text-[20px] leading-[28px] font-medium">GLPI AI vous convient si</h2>
-                            <p className="mt-3 text-[15px] leading-[25px] text-[var(--l-ink-2)]">
+                            <p className="mt-3 text-[15px] leading-[25px] text-[var(--l-ink-3)]">
                                 Vous êtes déjà abonné à GLPI Network et votre équipe a le temps de choisir un fournisseur,
                                 de paramétrer les fonctionnalités et de les faire adopter par les techniciens.
                             </p>
                         </div>
                         <div>
                             <h2 className="text-[20px] leading-[28px] font-medium">Tiqia vous convient si</h2>
-                            <p className="mt-3 text-[15px] leading-[25px] text-[var(--l-ink-2)]">
+                            <p className="mt-3 text-[15px] leading-[25px] text-[var(--l-ink-3)]">
                                 Vous êtes sur GLPI communautaire, ou vous voulez un résultat sans projet interne. Vos
                                 techniciens trouvent la réponse prête dans le ticket, ils valident et envoient.
                             </p>
@@ -132,13 +133,14 @@ export default function ComparatifPage() {
                     </p>
 
                     <div className="mt-10 flex flex-col sm:flex-row sm:items-center gap-4">
-                        <a href={DEMO_MAILTO} className={`${btnPrimary} h-12 px-5 text-[15px]`}>Voir Tiqia sur vos tickets</a>
+                        <a href={TRIAL_MAILTO} className={`${btnPrimary} h-12 px-6 text-[15px] rounded-full`}>Essai gratuit de 14 jours sur vos tickets</a>
                         <Link href="/faq" className={`${navLink} text-[15px] underline underline-offset-4`}>Lire la FAQ</Link>
                     </div>
                 </article>
             </main>
 
-            <SiteFooter />
+            <CtaBand />
+            <MarketingFooter />
         </div>
     )
 }

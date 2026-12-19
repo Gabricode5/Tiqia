@@ -1,38 +1,46 @@
 "use client"
 
 import { Check } from "lucide-react"
-import { SiteHeader } from "@/components/SiteHeader"
+import { CtaBand, Label, MarketingFooter, MarketingHeader, Title } from "@/components/Marketing"
 import { useLocale } from "@/lib/i18n/LocaleContext"
 import { btnPrimary, btnSecondary, navLink } from "@/lib/landing-ui"
-import { CONTACT_EMAIL, OFFERS, orderMailto, type PlanId } from "@/lib/offers"
+import { CONTACT_EMAIL, OFFERS, TRIAL_MAILTO, type PlanId } from "@/lib/offers"
 
 export default function TarifsContent() {
     const { messages: t } = useLocale()
     const p = t.landing.pricing
+    // Titre de la charte : première phrase en graisse légère, seconde en graisse forte.
+    const cut = p.title.indexOf(". ") + 1
+    const titleLight = p.title.slice(0, cut)
+    const titleStrong = p.title.slice(cut + 1)
 
     return (
         <div className="landing force-light min-h-screen flex flex-col">
-            <SiteHeader />
+            <MarketingHeader />
 
             <main className="flex-1 px-6 md:px-8 pt-16 pb-20 lg:pt-24 lg:pb-28">
-                <div className="max-w-[1200px] mx-auto">
-                    <p className="l-mono text-[12px] text-[var(--l-ink-3)]">{p.eyebrow}</p>
-                    <h1 className="mt-3 max-w-[44rem] text-[36px] leading-[1.1] lg:text-[44px] font-medium tracking-[-0.03em]">{p.title}</h1>
-                    <p className="mt-5 max-w-[40rem] text-[17px] leading-[27px] text-[var(--l-ink-2)]">{p.subtitle}</p>
+                <div className="max-w-[1160px] mx-auto">
+                    <Label>{p.eyebrow}</Label>
+                    <Title as="h1" light={titleLight} strong={titleStrong} className="mt-5 max-w-[44rem] text-[38px] leading-[1.1] lg:text-[52px]" />
+                    <p className="mt-6 max-w-[42rem] text-[17px] leading-[29px] text-[var(--l-ink-3)]">{p.subtitle}</p>
 
                     <div className="mt-14 grid md:grid-cols-2 gap-6">
                         {p.plans.map((plan, i) => {
                             const offer = OFFERS[plan.id as PlanId]
-                            const href = offer.paymentLink ?? orderMailto(plan.name)
+                            const href = offer.paymentLink ?? TRIAL_MAILTO
                             return (
-                                <section key={plan.id} className="flex flex-col rounded-[16px] border border-[var(--l-line)] bg-[var(--l-card)] p-8">
-                                    <h2 className="text-[20px] leading-[28px] font-medium">{plan.name}</h2>
-                                    <p className="mt-2 text-[14px] leading-[22px] text-[var(--l-ink-2)]">{plan.desc}</p>
+                                <section key={plan.id} className={`flex flex-col rounded-[14px] p-8 ${i === 0 ? "border-2 border-[var(--l-brand)] bg-[var(--l-tint)]" : "border border-[var(--l-line)] bg-white"}`}>
+                                    <div className="flex items-center justify-between gap-4">
+                                        <h2 className="l-label text-[var(--l-ink-1)]">{plan.name}</h2>
+                                        {i === 0 && <p className="l-label text-[var(--l-brand)]">{p.recommended}</p>}
+                                    </div>
                                     <p className="mt-6 flex items-baseline gap-2">
-                                        <span className="text-[28px] leading-[36px] font-medium tracking-[-0.02em]">{offer.price}</span>
+                                        <span className="text-[48px] leading-none font-light tracking-[-0.02em] text-[var(--l-brand)]">{offer.price}</span>
                                         <span className="text-[14px] text-[var(--l-ink-3)]">{p.perYear}</span>
                                     </p>
-                                    <ul className="mt-6 space-y-3 text-[14px] leading-[22px] text-[var(--l-ink-2)]">
+                                    {!offer.custom && <p className="mt-2 text-[14px] text-[var(--l-ink-3)]">{plan.monthly}</p>}
+                                    <p className="mt-6 text-[15px] leading-[25px] text-[var(--l-ink-3)]">{plan.desc}</p>
+                                    <ul className="mt-6 space-y-3 text-[14px] leading-[22px] text-[var(--l-ink-3)]">
                                         {plan.items.map((item) => (
                                             <li key={item} className="flex gap-3">
                                                 <Check className="mt-[3px] h-4 w-4 shrink-0 text-[var(--l-ink-3)]" strokeWidth={1.5} />
@@ -56,7 +64,7 @@ export default function TarifsContent() {
                     <div className="mt-20 grid lg:grid-cols-2 gap-12 lg:gap-16 border-t border-[var(--l-line)] pt-12">
                         <section>
                             <h2 className="text-[20px] leading-[28px] font-medium">{p.requirementsTitle}</h2>
-                            <ul className="mt-6 space-y-3 text-[14px] leading-[22px] text-[var(--l-ink-2)]">
+                            <ul className="mt-6 space-y-3 text-[14px] leading-[22px] text-[var(--l-ink-3)]">
                                 {p.requirements.map((r) => (
                                     <li key={r} className="flex gap-3">
                                         <Check className="mt-[3px] h-4 w-4 shrink-0 text-[var(--l-ink-3)]" strokeWidth={1.5} />
@@ -73,7 +81,7 @@ export default function TarifsContent() {
                                         <span className="l-mono pt-[2px] text-[12px] text-[var(--l-ink-3)]">{String(i + 1).padStart(2, "0")}</span>
                                         <div>
                                             <h3 className="text-[15px] leading-[22px] font-medium">{s.title}</h3>
-                                            <p className="mt-1 text-[14px] leading-[22px] text-[var(--l-ink-2)]">{s.desc}</p>
+                                            <p className="mt-1 text-[14px] leading-[22px] text-[var(--l-ink-3)]">{s.desc}</p>
                                         </div>
                                     </li>
                                 ))}
@@ -81,12 +89,15 @@ export default function TarifsContent() {
                         </section>
                     </div>
 
-                    <p className="mt-16 text-[14px] text-[var(--l-ink-2)]">
+                    <p className="mt-16 text-[14px] text-[var(--l-ink-3)]">
                         {p.questions}{" "}
                         <a href={`mailto:${CONTACT_EMAIL}`} className={`${navLink} underline underline-offset-4`}>{CONTACT_EMAIL}</a>
                     </p>
                 </div>
             </main>
+
+            <CtaBand />
+            <MarketingFooter />
         </div>
     )
 }

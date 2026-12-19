@@ -2,9 +2,9 @@ import { pageMetadata } from "@/lib/seo"
 import TarifsContent from "./TarifsContent"
 
 export const metadata = pageMetadata({
-    title: "Tarifs pour GLPI, on-premise et Cloud",
+    title: "Tarifs, sur votre serveur ou en Cloud",
     description:
-        "Tiqia pour GLPI on-premise à 5 900 € HT par an, techniciens illimités, ou Cloud hébergé en France à 3 900 € HT par an. Maintenance incluse, essai gratuit 14 jours.",
+        "Tiqia sur votre serveur à 5 900 € HT par an, ou Cloud hébergé en France à 3 900 € HT par an. Techniciens illimités, maintenance incluse, essai gratuit 14 jours.",
     path: "/tarifs",
 })
 
