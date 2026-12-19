@@ -73,23 +73,37 @@
 
 /* Charte Tiqia (2026-12-19), alignée sur la plaquette v11 : Inter, encre #111418, gris #6b7280,
    un seul accent bleu #1e4de6, teinte #f2f5fe pour les mises en avant, fond blanc.
+   Valeurs en OKLCH (mêmes couleurs que la plaquette, cf. skill design). Les bordures sont
+   l'encre en transparence : elles se fondent aussi bien sur le blanc que sur la teinte.
    Portée limitée à .landing (les pages légales gardent leur style). */
 .landing {
-  --l-bg: #ffffff;
-  --l-card: #ffffff;
-  --l-raised: #f2f5fe;
-  --l-tint: #f2f5fe;
-  --l-line: #e5e7eb;
-  --l-ink-1: #111418;
-  --l-ink-2: #6b7280;
-  --l-ink-3: #6b7280;
-  --l-brand: #1e4de6;
-  --l-brand-hover: #1a43cc;
+  --l-bg: oklch(1 0 0);
+  --l-card: oklch(1 0 0);
+  --l-raised: oklch(0.97 0.012 271.3);
+  --l-tint: oklch(0.97 0.012 271.3);
+  --l-line: oklch(0.19 0.009 255.6 / 0.11);
+  --l-line-strong: oklch(0.19 0.009 255.6 / 0.9);
+  --l-ink-1: oklch(0.19 0.009 255.6);
+  --l-ink-2: oklch(0.551 0.023 264.4);
+  --l-ink-3: oklch(0.551 0.023 264.4);
+  --l-brand: oklch(0.5 0.235 265);
+  --l-brand-hover: oklch(0.457 0.215 265.1);
   --l-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --l-header-h: 4rem;
   font-family: var(--font-inter), system-ui, sans-serif;
   background: var(--l-bg);
   color: var(--l-ink-1);
   -webkit-font-smoothing: antialiased;
+  min-height: 100dvh;
+}
+.landing :where(h1, h2, h3, [id]) {
+  scroll-margin-top: calc(var(--l-header-h) + 1rem);
+}
+/* Titres : Newsreader (serif à taille optique) en 400, mot clé en 500 italique. Texte courant en Inter. */
+.landing .l-display {
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-optical-sizing: auto;
+  letter-spacing: -0.01em;
 }
 /* Label de section en petites capitales espacées (plaquette : letter-spacing ~2.4pt). */
 .landing .l-label {
@@ -102,19 +116,97 @@
 .landing .l-shot {
   border-radius: 10px;
   border: 1px solid var(--l-line);
-  box-shadow: 0 1px 2px rgba(17, 20, 24, 0.04), 0 12px 32px rgba(17, 20, 24, 0.08);
+  box-shadow: 0 1px 2px oklch(0.19 0.009 255.6 / 0.04), 0 12px 32px oklch(0.19 0.009 255.6 / 0.08);
 }
 .landing .l-mono {
   font-family: var(--font-plex-mono), ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
 }
+
+/* Lien d'évitement : invisible tant qu'il n'a pas le focus clavier. */
+.l-skip {
+  position: fixed;
+  left: 1rem;
+  top: 0.75rem;
+  z-index: 100;
+  transform: translateY(-200%);
+  border-radius: 9999px;
+  background: oklch(0.5 0.235 265);
+  color: white;
+  padding: 0.625rem 1.25rem;
+  font-size: 14px;
+  font-weight: 500;
+}
+.l-skip:focus-visible {
+  transform: none;
+  outline: 2px solid oklch(0.5 0.235 265);
+  outline-offset: 2px;
+}
+
+/* ---- Micro-interactions (skill design, lot 2). Toutes coupées en prefers-reduced-motion. ---- */
+
+/* Apparition échelonnée discrète du hero, une seule fois au chargement. */
 .landing .l-rise {
-  animation: l-rise 420ms var(--l-ease) both;
+  animation: l-rise 480ms var(--l-ease) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
 }
 @keyframes l-rise {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
+
+/* Menu mobile qui sort du bouton qui l'ouvre (transform-origin en haut à droite). */
+.landing .l-menu {
+  transform-origin: top right;
+  animation: l-menu-in 220ms var(--l-ease) both;
+}
+@keyframes l-menu-in {
+  from { opacity: 0; transform: scale(0.96) translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* FAQ dépliable : <details> natif, hauteur animée là où le navigateur sait le faire
+   (interpolate-size + ::details-content), ouverture sèche ailleurs. Contenu toujours dans le HTML. */
+.landing .l-faq {
+  interpolate-size: allow-keywords;
+}
+.landing .l-faq::details-content {
+  block-size: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: block-size 260ms var(--l-ease), opacity 200ms var(--l-ease), content-visibility 260ms allow-discrete;
+}
+.landing .l-faq[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+.landing .l-faq summary::-webkit-details-marker { display: none; }
+.landing .l-faq .l-faq-icon { transition: transform 260ms var(--l-ease); }
+.landing .l-faq[open] .l-faq-icon { transform: rotate(45deg); }
+
+/* Toast : glisse depuis le bas, se pose. */
+.landing .l-toast {
+  animation: l-toast-in 260ms var(--l-ease) both;
+}
+@keyframes l-toast-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Coche dessinée (copier → coche). */
+.landing .l-check path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: l-draw 320ms var(--l-ease) forwards;
+}
+@keyframes l-draw { to { stroke-dashoffset: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
-  .landing .l-rise { animation: none; }
+  .landing .l-rise,
+  .landing .l-menu,
+  .landing .l-toast { animation: none; }
+  .landing .l-check path { animation: none; stroke-dashoffset: 0; }
+  .landing .l-faq::details-content,
+  .landing .l-faq .l-faq-icon { transition: none; }
+  .landing *, .landing *::before, .landing *::after { scroll-behavior: auto !important; }
 }

@@ -2,8 +2,7 @@ import Link from "next/link"
 import { JsonLd } from "@/components/JsonLd"
 import { CtaBand, Label, MarketingFooter, MarketingHeader, Title } from "@/components/Marketing"
 import { SITE_URL } from "@/lib/brand"
-import { btnPrimary, navLink } from "@/lib/landing-ui"
-import { TRIAL_MAILTO } from "@/lib/offers"
+import { navLink } from "@/lib/landing-ui"
 import { pageMetadata } from "@/lib/seo"
 
 // Page comparative factuelle. Sources GLPI AI : documentation publique de l'éditeur
@@ -73,14 +72,15 @@ const articleJsonLd = {
 
 export default function ComparatifPage() {
     return (
-        <div className="landing force-light min-h-screen flex flex-col">
+        <div className="landing force-light min-h-dvh flex flex-col">
             <JsonLd data={articleJsonLd} />
             <MarketingHeader />
 
-            <main className="flex-1 px-6 md:px-8 pt-16 pb-20 lg:pt-24 lg:pb-28">
+            <main id="contenu" tabIndex={-1} className="outline-none flex-1 px-6 md:px-8 pt-16 pb-20 lg:pt-24 lg:pb-28">
                 <article className="max-w-[56rem] mx-auto">
                     <Label>Comparatif</Label>
                     <Title as="h1" light="Tiqia ou GLPI AI," strong="quelle solution pour votre GLPI ?" className="mt-5 text-[38px] leading-[1.1] lg:text-[52px]" />
+                    <p className="mt-3 text-[13px] text-[var(--l-ink-3)]">Mis à jour le <time dateTime={articleJsonLd.dateModified}>17 décembre 2026</time></p>
                     <p className="mt-5 text-[17px] leading-[27px] text-[var(--l-ink-3)]">
                         GLPI AI est le module de l&apos;éditeur de GLPI, réservé aux abonnés GLPI Network. C&apos;est une
                         boîte à outils complète que votre équipe paramètre elle-même. Tiqia fait une seule chose, préparer
@@ -132,10 +132,10 @@ export default function ComparatifPage() {
                         GLPI et GLPI Network sont des marques de leurs détenteurs respectifs.
                     </p>
 
-                    <div className="mt-10 flex flex-col sm:flex-row sm:items-center gap-4">
-                        <a href={TRIAL_MAILTO} className={`${btnPrimary} h-12 px-6 text-[15px] rounded-full`}>Essai gratuit de 14 jours sur vos tickets</a>
-                        <Link href="/faq" className={`${navLink} text-[15px] underline underline-offset-4`}>Lire la FAQ</Link>
-                    </div>
+                    <p className="mt-10 text-[15px] text-[var(--l-ink-3)]">
+                        D&apos;autres questions avant d&apos;essayer ?{" "}
+                        <Link href="/faq" className={`${navLink} underline underline-offset-4`}>Lire la FAQ</Link>
+                    </p>
                 </article>
             </main>
 

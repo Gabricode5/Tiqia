@@ -1,40 +1,31 @@
 "use client"
 
-import Image from "next/image"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { LanguageToggle } from "@/components/LanguageToggle"
+import { MarketingFooter, MarketingHeader } from "@/components/Marketing"
 import { useLocale } from "@/lib/i18n/LocaleContext"
-import { BRAND_NAME } from "@/lib/brand"
+import { btnPrimary } from "@/lib/landing-ui"
 
+// 404 à la charte du site (plus de dégradé ni de texte en dégradé, cf. skill design lot 3).
 export default function NotFoundContent() {
     const { messages: t } = useLocale()
     return (
-        <div className="force-light min-h-screen bg-gradient-to-br from-slate-50 via-brand/10 to-white flex flex-col">
-            <header className="p-6 flex items-center justify-between">
-                <Link href="/" className="flex items-center">
-                    <Image src="/logo-Tiqia-noir.png" alt={BRAND_NAME} width={77} height={32} className="h-8 w-auto" />
-                </Link>
-                <LanguageToggle />
-            </header>
-
-            <div className="flex-1 flex items-center justify-center px-6 py-12">
-                <div className="text-center max-w-md">
-                    <Image src="/logo-T.png" alt={BRAND_NAME} width={64} height={64} className="w-16 h-16 mx-auto mb-6" />
-                    <p className="text-6xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-brand-dark to-brand mb-4">
-                        404
-                    </p>
-                    <h1 className="text-2xl font-bold text-slate-900 mb-2">{t.notFound.title}</h1>
-                    <p className="text-anthracite/80 mb-8">{t.notFound.subtitle}</p>
-                    <Button size="lg" className="bg-brand hover:bg-brand hover:brightness-90 text-white" asChild>
-                        <Link href="/">
-                            <ArrowLeft className="mr-2 h-4 w-4" />
-                            {t.notFound.backHome}
-                        </Link>
-                    </Button>
+        <div className="landing force-light min-h-dvh flex flex-col">
+            <MarketingHeader />
+            <main id="contenu" tabIndex={-1} className="outline-none flex-1 px-6 md:px-8 pt-20 pb-24 lg:pt-28">
+                <div className="max-w-[1160px] mx-auto">
+                    <p className="l-label text-[var(--l-brand)]">Erreur 404</p>
+                    <h1 className="mt-5 max-w-[36rem] text-[38px] leading-[1.1] lg:text-[52px] l-display font-normal text-balance">
+                        {t.notFound.title}
+                    </h1>
+                    <p className="mt-5 max-w-[36rem] text-[17px] leading-[27px] text-[var(--l-ink-3)]">{t.notFound.subtitle}</p>
+                    <Link href="/" className={`${btnPrimary} mt-10 h-12 gap-2 px-6 text-[15px]`}>
+                        <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
+                        {t.notFound.backHome}
+                    </Link>
                 </div>
-            </div>
+            </main>
+            <MarketingFooter />
         </div>
     )
 }
