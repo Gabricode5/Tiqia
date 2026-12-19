@@ -1,21 +1,21 @@
 "use client"
 
-import { useLayoutEffect, useRef, useState } from "react"
-import Image from "next/image"
+import { useRef, useState } from "react"
+import { motion, useReducedMotion, useScroll, useTransform } from "motion/react"
+import { Safari } from "@/components/magicui/safari"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { focusRing } from "@/lib/landing-ui"
 
-// Onglets glissants (skill design, lot 2) : la même suggestion Tiqia vue dans GLPI puis dans
-// Jira Service Management. L'indicateur glisse sous l'onglet actif ; les deux captures sont
-// superposées dans la même cellule, la hauteur ne saute donc pas au changement d'onglet.
-// Clavier conforme au motif ARIA « tabs » (flèches, Début, Fin).
+// La même suggestion Tiqia vue dans GLPI puis dans Jira Service Management.
+// Librairie : onglets shadcn/ui (Radix, clavier ARIA complet), indicateur qui glisse avec
+// Motion (layoutId, ressort), capture dans le cadre navigateur Magic UI « Safari ».
+// Parallaxe légère : la capture remonte de 40 px au défilement, coupée si mouvement réduit.
 
 const TABS = [
     {
         id: "glpi",
         label: "GLPI",
         src: "/capture-glpi.webp",
-        width: 1405,
-        height: 855,
         alt: "Ticket GLPI avec une réponse préparée par Tiqia en note privée, en attente de validation par le technicien",
         caption: "GLPI, y compris la version communautaire gratuite. La suggestion arrive en note privée, marquée à valider.",
     },
@@ -23,86 +23,68 @@ const TABS = [
         id: "jsm",
         label: "Jira Service Management",
         src: "/capture-jsm.webp",
-        width: 1600,
-        height: 946,
         alt: "Demande Jira Service Management avec une suggestion de réponse Tiqia en note interne",
         caption: "Jira Service Management, version Cloud. Même principe, en note interne.",
     },
 ] as const
 
-export function ProductTabs() {
-    const [active, setActive] = useState(0)
-    const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
-    const [indicator, setIndicator] = useState({ x: 0, w: 0 })
-
-    useLayoutEffect(() => {
-        const measure = () => {
-            const el = tabRefs.current[active]
-            if (el) setIndicator({ x: el.offsetLeft, w: el.offsetWidth })
-        }
-        measure()
-        window.addEventListener("resize", measure)
-        return () => window.removeEventListener("resize", measure)
-    }, [active])
-
-    const onKeyDown = (e: React.KeyboardEvent) => {
-        const last = TABS.length - 1
-        const next =
-            e.key === "ArrowRight" ? (active === last ? 0 : active + 1)
-            : e.key === "ArrowLeft" ? (active === 0 ? last : active - 1)
-            : e.key === "Home" ? 0
-            : e.key === "End" ? last
-            : null
-        if (next === null) return
-        e.preventDefault()
-        setActive(next)
-        tabRefs.current[next]?.focus()
-    }
+export function ProductTabs({ parallax = false }: { parallax?: boolean }) {
+    const [value, setValue] = useState<string>(TABS[0].id)
+    const frame = useRef<HTMLDivElement>(null)
+    const reduce = useReducedMotion()
+    const { scrollYProgress } = useScroll({ target: frame, offset: ["start end", "end start"] })
+    const y = useTransform(scrollYProgress, [0, 1], parallax && !reduce ? [24, -40] : [0, 0])
 
     return (
-        <div>
-            <div role="tablist" aria-label="Outil de support" onKeyDown={onKeyDown} className="relative inline-flex rounded-full bg-[var(--l-raised)] p-1 shadow-[inset_0_0_0_1px_var(--l-line)]">
-                <span
-                    aria-hidden
-                    className="l-tabs-indicator absolute left-0 top-1 bottom-1 rounded-full bg-white shadow-[0_0_0_1px_var(--l-line),0_2px_6px_-2px_oklch(0.19_0.009_255.6/0.18)]"
-                    style={{ width: indicator.w, transform: `translateX(${indicator.x}px)` }}
-                />
-                {TABS.map((t, i) => (
-                    <button
+        <Tabs value={value} onValueChange={setValue} className="gap-8">
+            <TabsList aria-label="Outil de support" className="h-auto self-start rounded-full bg-[var(--l-raised)] p-1 shadow-[inset_0_0_0_1px_var(--l-line)]">
+                {TABS.map((t) => (
+                    <TabsTrigger
                         key={t.id}
-                        ref={(el) => { tabRefs.current[i] = el }}
-                        id={`tab-${t.id}`}
-                        role="tab"
-                        type="button"
-                        aria-selected={active === i}
-                        aria-controls={`panel-${t.id}`}
-                        tabIndex={active === i ? 0 : -1}
-                        onClick={() => setActive(i)}
-                        className={`relative z-10 min-h-11 rounded-full px-5 text-[15px] font-medium transition-colors duration-200 ${active === i ? "text-[var(--l-ink-1)]" : "text-[var(--l-ink-3)] hover:text-[var(--l-ink-1)]"} ${focusRing}`}
+                        value={t.id}
+                        className={`relative min-h-11 flex-none rounded-full border-0 px-5 text-[15px] font-medium text-[var(--l-ink-3)] hover:text-[var(--l-ink-1)] data-[state=active]:bg-transparent data-[state=active]:text-[var(--l-ink-1)] data-[state=active]:shadow-none ${focusRing}`}
                     >
-                        {t.label}
-                    </button>
+                        {value === t.id && (
+                            <motion.span
+                                layoutId="product-tab-indicator"
+                                transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                                className="absolute inset-0 rounded-full bg-white shadow-[0_0_0_1px_var(--l-line),0_2px_6px_-2px_oklch(0.19_0.009_255.6/0.18)]"
+                            />
+                        )}
+                        <span className="relative z-10">{t.label}</span>
+                    </TabsTrigger>
                 ))}
-            </div>
+            </TabsList>
 
-            <div className="l-tab-panels mt-8">
-                {TABS.map((t, i) => (
-                    <figure
-                        key={t.id}
-                        id={`panel-${t.id}`}
-                        role="tabpanel"
-                        aria-labelledby={`tab-${t.id}`}
-                        aria-hidden={active !== i}
-                        inert={active !== i}
-                        className="self-start"
-                    >
-                        <div className="l-frame">
-                            <Image src={t.src} alt={t.alt} width={t.width} height={t.height} priority={i === 0} className="w-full h-auto" />
-                        </div>
-                        <figcaption className="l-small mt-5 max-w-[60ch]">{t.caption}</figcaption>
-                    </figure>
-                ))}
+            <div ref={frame}>
+                <motion.div style={{ y }}>
+                    {/* Panneaux superposés dans la même cellule : la hauteur ne saute pas au changement. */}
+                    <div className="grid [&>*]:[grid-area:1/1]">
+                        {TABS.map((t) => (
+                            <TabsContent
+                                key={t.id}
+                                value={t.id}
+                                forceMount
+                                className="transition-opacity duration-300 data-[state=inactive]:pointer-events-none data-[state=inactive]:opacity-0"
+                                inert={value !== t.id}
+                            >
+                                <figure>
+                                    {/* Safari met l'image en alt vide : le texte alternatif est porté par le cadre. */}
+                                    <div role="img" aria-label={t.alt}>
+                                        <Safari
+                                            url="support.votre-organisation.fr"
+                                            imageSrc={t.src}
+                                            mode="simple"
+                                            className="drop-shadow-[0_24px_40px_oklch(0.19_0.009_255.6/0.14)]"
+                                        />
+                                    </div>
+                                    <figcaption className="l-small mt-5 max-w-[60ch]">{t.caption}</figcaption>
+                                </figure>
+                            </TabsContent>
+                        ))}
+                    </div>
+                </motion.div>
             </div>
-        </div>
+        </Tabs>
     )
 }

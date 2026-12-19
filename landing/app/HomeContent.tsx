@@ -5,7 +5,7 @@ import { MailtoLink } from "@/components/MailtoLink"
 import { ProductTabs } from "@/components/ProductTabs"
 import { RevealBlock } from "@/components/Reveal"
 import { btnPrimary, focusRing, navLink } from "@/lib/landing-ui"
-import { DEMO_MAILTO, TRIAL_MAILTO } from "@/lib/offers"
+import { TRIAL_MAILTO } from "@/lib/offers"
 
 // Page d'accueil (refonte 2026-12-19), charte de la plaquette v11.
 // Règles de contenu : aucun nom d'outil dans les accroches (les outils compatibles sont
@@ -43,11 +43,12 @@ const CONTAINER = "max-w-[1160px] mx-auto"
 const linkArrow = `group inline-flex items-center gap-2 min-h-11 rounded-full text-[16px] font-medium text-[var(--l-ink-1)] ${focusRing}`
 
 // Rangée éditoriale : titre de section à gauche, points à droite séparés par un simple filet.
-function EditorialRows({ label, title, items, intro }: {
+function EditorialRows({ label, title, items, intro, proof }: {
     label: string
     title: { light: string; strong: string }
     items: readonly { title: string; desc: string }[]
     intro?: React.ReactNode
+    proof?: React.ReactNode
 }) {
     return (
         <div className={`${CONTAINER} grid lg:grid-cols-12 gap-x-12 gap-y-14`}>
@@ -55,10 +56,11 @@ function EditorialRows({ label, title, items, intro }: {
                 <Label>{label}</Label>
                 <Title light={title.light} strong={title.strong} className="mt-6" />
                 {intro && <div className="l-body mt-8">{intro}</div>}
+                {proof && <p className="l-small mt-8 max-w-[44ch]"><span className="text-[var(--l-brand)] font-medium">Preuve.</span> {proof}</p>}
             </div>
-            <ul className="lg:col-span-6 lg:col-start-7 lg:pt-12">
+            <ul className="lg:col-span-6 lg:col-start-7 lg:pt-12 space-y-14">
                 {items.map((b, i) => (
-                    <li key={b.title} className="border-t border-[var(--l-line)] py-8 first:border-t-0 first:pt-0">
+                    <li key={b.title}>
                         <RevealBlock delay={i * 0.08}>
                             <h3 className="l-h3">{b.title}</h3>
                             <p className="l-body mt-3">{b.desc}</p>
@@ -94,19 +96,16 @@ export default function HomeContent() {
                             Le ticket arrive, la réponse est déjà prête dans votre outil de support, tirée de votre documentation.{" "}
                             <span className="text-[var(--l-ink-1)]">Le technicien relit, valide, envoie.</span>
                         </p>
-                        <div className="l-rise [--i:3] mt-12 flex flex-col sm:flex-row sm:items-center gap-x-8 gap-y-4">
-                            <MailtoLink href={TRIAL_MAILTO} className={`${btnPrimary} h-13 px-8 text-[16px] self-start`}>Essai gratuit de 14 jours sur vos tickets</MailtoLink>
-                            <MailtoLink href={DEMO_MAILTO} className={`${linkArrow} self-start`}>
-                                Demander une démonstration
-                                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" strokeWidth={1.75} />
-                            </MailtoLink>
+                        {/* Un seul bouton dans le hero. La démonstration est proposée dans l'appel final. */}
+                        <div className="l-rise [--i:3] mt-12">
+                            <MailtoLink href={TRIAL_MAILTO} ripple={{ color: "oklch(1 0 0)" }} className={`${btnPrimary} h-13 px-8 text-[16px]`}>Essai gratuit de 14 jours sur vos tickets</MailtoLink>
                         </div>
                         <p className="l-small l-rise [--i:3] mt-6">Sans engagement. Installé et réglé avec vous.</p>
 
-                        <div className="l-mask-reveal mt-20 lg:mt-28">
-                            <ProductTabs />
+                        <div className="mt-20 lg:mt-28">
+                            <ProductTabs parallax />
                         </div>
-                                        </div>
+                    </div>
                 </section>
 
                 {/* Pourquoi Tiqia */}
@@ -119,6 +118,7 @@ export default function HomeContent() {
                             <span className="text-[var(--l-ink-1)]">Tiqia prépare la réponse quand votre documentation couvre la demande.</span>
                         </>}
                         items={BENEFITS}
+                        proof="La capture en haut de page est un vrai ticket, avec la réponse préparée par Tiqia en note privée."
                     />
                 </section>
 
@@ -147,6 +147,7 @@ export default function HomeContent() {
                         label="Un risque maîtrisé"
                         title={{ light: "Le logiciel prépare.", strong: "Votre technicien décide." }}
                         items={TRUST}
+                        proof="La suggestion porte la mention à valider et reste en note privée. Le demandeur ne la voit jamais."
                     />
                 </section>
 
@@ -173,7 +174,7 @@ export default function HomeContent() {
                                     <p className="l-body mt-8">{p.desc}</p>
                                     <div className="mt-auto pt-10">
                                         {p.recommended ? (
-                                            <MailtoLink href={TRIAL_MAILTO} className={`${btnPrimary} w-full h-13 text-[16px]`}>Démarrer l&apos;essai gratuit</MailtoLink>
+                                            <MailtoLink href={TRIAL_MAILTO} ripple={{ color: "oklch(1 0 0)" }} className={`${btnPrimary} w-full h-13 text-[16px]`}>Démarrer l&apos;essai gratuit</MailtoLink>
                                         ) : (
                                             <MailtoLink href={TRIAL_MAILTO} className={linkArrow}>
                                                 Démarrer l&apos;essai en Cloud

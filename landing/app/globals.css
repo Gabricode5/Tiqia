@@ -257,51 +257,6 @@
   to { opacity: 1; transform: none; }
 }
 
-/* FAQ dépliable : <details> natif, hauteur animée là où le navigateur sait le faire
-   (interpolate-size + ::details-content), ouverture sèche ailleurs. Contenu toujours dans le HTML. */
-.landing .l-faq {
-  interpolate-size: allow-keywords;
-}
-.landing .l-faq::details-content {
-  block-size: 0;
-  overflow: hidden;
-  opacity: 0;
-  transition: block-size 260ms var(--l-ease), opacity 200ms var(--l-ease), content-visibility 260ms allow-discrete;
-}
-.landing .l-faq[open]::details-content {
-  block-size: auto;
-  opacity: 1;
-}
-.landing .l-faq summary::-webkit-details-marker { display: none; }
-.landing .l-faq .l-faq-icon { transition: transform 260ms var(--l-ease); }
-.landing .l-faq[open] .l-faq-icon { transform: rotate(45deg); }
-
-/* Onglets glissants : l'indicateur se déplace sous l'onglet actif, les panneaux se superposent
-   dans la même cellule de grille pour que la hauteur ne saute pas. */
-.landing .l-tabs-indicator {
-  transition: transform 320ms var(--l-ease), width 320ms var(--l-ease);
-}
-.landing .l-tab-panels {
-  display: grid;
-}
-.landing .l-tab-panels > * {
-  grid-area: 1 / 1;
-  transition: opacity 260ms var(--l-ease);
-}
-.landing .l-tab-panels > [aria-hidden="true"] {
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* Révélation par masque (conseil UX n°5) : la capture du hero se dévoile de haut en bas. */
-.landing .l-mask-reveal {
-  animation: l-mask 900ms var(--l-ease) 280ms both;
-}
-@keyframes l-mask {
-  from { clip-path: inset(0 0 100% 0 round var(--l-r-outer)); }
-  to { clip-path: inset(0 0 0 0 round var(--l-r-outer)); }
-}
-
 /* Succès confirmé par une impulsion (conseil n°1) : un anneau bleu s'élargit puis s'efface. */
 .landing .l-pulse {
   animation: l-pulse 600ms var(--l-ease);
@@ -357,16 +312,11 @@
   }
   .landing .l-rise,
   .landing .l-menu,
-  .landing .l-mask-reveal,
   .landing .l-pulse,
   .landing .l-backdrop,
   .landing .l-toast { animation: none; }
   .landing .l-check path { animation: none; stroke-dashoffset: 0; }
-  .landing .l-faq::details-content,
-  .landing .l-swap > *,
-  .landing .l-faq .l-faq-icon,
-  .landing .l-tabs-indicator,
-  .landing .l-tab-panels > * { transition: none; }
+  .landing .l-swap > * { transition: none; }
   .landing *, .landing *::before, .landing *::after { scroll-behavior: auto !important; }
 }
 
@@ -391,3 +341,22 @@
 /* Menu mobile ouvert : panneau plein, le fond assombri ne doit pas transparaître. */
 .landing .l-header[data-open] { background: oklch(1 0 0); }
 .landing .l-header[data-open]::before { display: none; }
+
+/* FAQ (Accordion shadcn/ui en forceMount) : la réponse reste dans le HTML, la hauteur s'anime
+   par grid-template-rows (0fr → 1fr) au lieu de la variable de hauteur Radix, inutilisable ici. */
+.landing [data-slot="accordion-content"]:has(> .l-faq-panel) {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: none;
+  transition: grid-template-rows 300ms var(--l-ease), visibility 300ms;
+}
+.landing [data-slot="accordion-content"][data-state="closed"]:has(> .l-faq-panel) {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+}
+.landing .l-faq-panel { min-height: 0; overflow: hidden; padding: 0; font-size: inherit; }
+@media (prefers-reduced-motion: reduce) {
+  .landing [data-slot="accordion-content"]:has(> .l-faq-panel) { transition: none; }
+  .landing .animate-rippling { animation: none; opacity: 0; }
+  .landing [data-slot="accordion-trigger"] > svg { transition: none; }
+}

@@ -5,16 +5,24 @@ import { createPortal } from "react-dom"
 import { X } from "lucide-react"
 import { CONTACT_EMAIL } from "@/lib/offers"
 import { CopyButton } from "@/components/CopyButton"
+import { RippleButton } from "@/components/magicui/ripple-button"
 
 // Lien mailto avec retour immédiat (loi de Doherty) : beaucoup de postes professionnels n'ont
 // pas de client de messagerie par défaut, le clic semble alors ne rien faire. On laisse le
 // mailto s'ouvrir normalement et on affiche en plus un toast avec l'adresse à copier.
-export function MailtoLink({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {
+// ripple : bouton principal Magic UI « Ripple Button » (onde au point de clic, retour < 100 ms).
+// C'est un <button> : il ouvre la messagerie lui-même, le toast reste identique.
+export function MailtoLink({ href, className, children, ripple }: {
+    href: string
+    className?: string
+    children: React.ReactNode
+    ripple?: { color: string }
+}) {
     const [open, setOpen] = useState(false)
     // Le toast est rendu à la racine .landing : un parent animé (transform) ou flouté (backdrop-filter,
     // comme l'en-tête) deviendrait sinon le repère du position: fixed et le toast sortirait du coin d'écran.
     const [host, setHost] = useState<Element | null>(null)
-    const anchor = useRef<HTMLAnchorElement>(null)
+    const anchor = useRef<HTMLElement>(null)
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
     const close = () => {
@@ -40,7 +48,20 @@ export function MailtoLink({ href, className, children }: { href: string; classN
 
     return (
         <>
-            <a ref={anchor} href={href} onClick={onClick} className={className}>{children}</a>
+            {ripple ? (
+                <RippleButton
+                    ref={anchor as React.RefObject<HTMLButtonElement>}
+                    type="button"
+                    rippleColor={ripple.color}
+                    duration="500ms"
+                    onClick={() => { onClick(); window.location.href = href }}
+                    className={`border-0 px-0 py-0 ${className ?? ""}`}
+                >
+                    {children}
+                </RippleButton>
+            ) : (
+                <a ref={anchor as React.RefObject<HTMLAnchorElement>} href={href} onClick={onClick} className={className}>{children}</a>
+            )}
             {host && createPortal(<div aria-live="polite" className="fixed inset-x-4 bottom-4 z-[60] flex justify-center pointer-events-none sm:inset-x-auto sm:right-6 sm:bottom-6">
                 {open && (
                     <div role="status" className="l-toast pointer-events-auto w-full max-w-[24rem] rounded-[14px] border border-[var(--l-line)] bg-white p-4 shadow-[0_12px_32px_oklch(0.19_0.009_255.6/0.14)]">
