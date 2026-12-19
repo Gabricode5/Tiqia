@@ -30,3 +30,7 @@ Chargés automatiquement par Claude Code quand il travaille dans ce dépôt. Gar
 ## Dépendances des scripts
 - `antialgorithm/scripts` : Python 3 ; `check.py` demande numpy, Pillow et cairosvg.
 - `captions/scripts` : Python 3, Pillow, ffmpeg ; `words_from_voice.py` demande `faster-whisper` (télécharge un modèle au premier usage).
+
+## Autres
+- `tiqia-design` : checklist design du site (ex-`design`, renommé pour ne pas se déclencher sur tout travail de design).
+- Versions génériques, sans contexte Tiqia, des skills maison : [`../skills-generiques/`](../skills-generiques/README.md) (non chargées dans ce dépôt, source pour l'installation globale).
