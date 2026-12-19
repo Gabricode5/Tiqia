@@ -1,37 +1,24 @@
 import type { Metadata } from "next";
-import { Geist_Mono, IBM_Plex_Mono, Inter, Newsreader, Roboto } from "next/font/google";
+import { Instrument_Sans, Schibsted_Grotesk } from "next/font/google";
 import { LocaleProvider } from "@/lib/i18n/LocaleContext";
 import { BRAND_NAME, SITE_URL } from "@/lib/brand";
 import { JsonLd } from "@/components/JsonLd";
 import { OG_IMAGE, SITE_DESCRIPTION, SITE_TITLE, organizationJsonLd, softwareJsonLd, websiteJsonLd } from "@/lib/seo";
 import "./globals.css";
 
-const roboto = Roboto({ subsets: ['latin'], variable: '--font-sans' });
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+// Deux familles seulement pour tout le site (skill design, passe premium 2026-12-19) :
+// Schibsted Grotesk pour les titres, Instrument Sans pour le texte (pages légales comprises).
+// Aucun italique. Le code et les empreintes utilisent la police mono du système.
+const text = Instrument_Sans({
+  variable: "--font-text",
   subsets: ["latin"],
+  display: "swap",
 });
 
-// Police de la charte Tiqia (plaquette v11), appliquée via la classe .landing.
-const inter = Inter({
-  variable: "--font-inter",
+const display = Schibsted_Grotesk({
+  variable: "--font-display",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-});
-
-// Police des titres du site (décision de Gab, 2026-12-19) : serif éditoriale, mot clé en italique.
-const newsreader = Newsreader({
-  variable: "--font-newsreader",
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  axes: ["opsz"],
-});
-
-const plexMono = IBM_Plex_Mono({
-  variable: "--font-plex-mono",
-  subsets: ["latin"],
-  weight: ["400"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -77,9 +64,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className={roboto.variable} suppressHydrationWarning>
+    <html lang="fr" className={`${text.variable} ${display.variable}`} suppressHydrationWarning>
       <body suppressHydrationWarning
-        className={`${geistMono.variable} ${plexMono.variable} ${inter.variable} ${newsreader.variable} antialiased`}
+        className="antialiased"
       >
         <JsonLd data={[organizationJsonLd, websiteJsonLd, softwareJsonLd]} />
         <LocaleProvider>

@@ -4,8 +4,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-text), system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   /* Tokens de marque (2026-08-26) — mêmes valeurs que frontend/app/globals.css, source
      unique de vérité = le logo. Constantes, cette app est mono-thème (pas de .dark). */
   --color-brand: var(--brand);
@@ -71,55 +71,139 @@
   }
 }
 
-/* Charte Tiqia (2026-12-19), alignée sur la plaquette v11 : Inter, encre #111418, gris #6b7280,
-   un seul accent bleu #1e4de6, teinte #f2f5fe pour les mises en avant, fond blanc.
-   Valeurs en OKLCH (mêmes couleurs que la plaquette, cf. skill design). Les bordures sont
-   l'encre en transparence : elles se fondent aussi bien sur le blanc que sur la teinte.
-   Portée limitée à .landing (les pages légales gardent leur style). */
+/* Charte Tiqia, passe premium (2026-12-19). Couleurs de la plaquette exprimées en OKLCH :
+   encre #111418, gris #6b7280, un seul accent bleu #1e4de6, teinte #f2f5fe, fond blanc.
+   Bordures = encre en transparence, elles se fondent sur le blanc comme sur la teinte.
+   Deux polices : Schibsted Grotesk (titres, --font-display) et Instrument Sans (texte, --font-text). Aucun italique.
+   Portée limitée à .landing. */
 .landing {
   --l-bg: oklch(1 0 0);
   --l-card: oklch(1 0 0);
-  --l-raised: oklch(0.97 0.012 271.3);
+  --l-raised: oklch(0.975 0.008 271.3);
   --l-tint: oklch(0.97 0.012 271.3);
-  --l-line: oklch(0.19 0.009 255.6 / 0.11);
-  --l-line-strong: oklch(0.19 0.009 255.6 / 0.9);
+  --l-line: oklch(0.19 0.009 255.6 / 0.09);
+  --l-line-strong: oklch(0.19 0.009 255.6 / 0.18);
   --l-ink-1: oklch(0.19 0.009 255.6);
-  --l-ink-2: oklch(0.551 0.023 264.4);
+  --l-ink-2: oklch(0.46 0.02 264.4);
   --l-ink-3: oklch(0.551 0.023 264.4);
   --l-brand: oklch(0.5 0.235 265);
   --l-brand-hover: oklch(0.457 0.215 265.1);
+  --l-brand-deep: oklch(0.34 0.16 266);
   --l-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --l-header-h: 4rem;
-  font-family: var(--font-inter), system-ui, sans-serif;
+  --l-header-h: 4.5rem;
+  /* Rayons imbriqués : intérieur = extérieur − marge (cf. .l-frame). */
+  --l-r-outer: 22px;
+  --l-pad-frame: 10px;
+  --l-r-inner: calc(var(--l-r-outer) - var(--l-pad-frame));
+  font-family: var(--font-text), system-ui, sans-serif;
+  font-size: 18px;
+  line-height: 1.6;
   background: var(--l-bg);
   color: var(--l-ink-1);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
   min-height: 100dvh;
 }
 .landing :where(h1, h2, h3, [id]) {
-  scroll-margin-top: calc(var(--l-header-h) + 1rem);
+  scroll-margin-top: calc(var(--l-header-h) + 1.5rem);
 }
-/* Titres : Newsreader (serif à taille optique) en 400, mot clé en 500 italique. Texte courant en Inter. */
+
+/* ---- Échelle typographique ---- */
 .landing .l-display {
-  font-family: var(--font-newsreader), Georgia, serif;
-  font-optical-sizing: auto;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 400;
+  text-wrap: balance;
+}
+/* Mot clé d'un titre : jamais d'italique (choix de Gab), il ressort par la graisse,
+   et par la couleur dans le hero. */
+.landing .l-display em {
+  font-style: normal;
+  font-weight: 600;
+}
+.landing .l-h1,
+.landing .l-h1 em {
+  font-weight: 500;
+}
+.landing .l-h1 {
+  font-size: clamp(2.75rem, 1.55rem + 4.4vw, 4.75rem); /* 44 → 76 px */
+  line-height: 1.03;
+  letter-spacing: -0.035em;
+}
+.landing .l-h1-page {
+  font-size: clamp(2.5rem, 1.7rem + 3vw, 4rem); /* 40 → 64 px */
+  line-height: 1.05;
+  letter-spacing: -0.032em;
+}
+.landing .l-h2 {
+  font-size: clamp(2.125rem, 1.6rem + 2vw, 3.25rem); /* 34 → 52 px */
+  line-height: 1.08;
+  letter-spacing: -0.028em;
+}
+.landing .l-h3 {
+  font-family: var(--font-text), system-ui, sans-serif;
+  font-size: 18px;
+  line-height: 1.4;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
-/* Label de section en petites capitales espacées (plaquette : letter-spacing ~2.4pt). */
+.landing .l-lead {
+  font-size: clamp(1.125rem, 1.05rem + 0.3vw, 1.25rem); /* 18 → 20 px */
+  line-height: 1.6;
+  color: var(--l-ink-2);
+  max-width: 60ch;
+}
+.landing .l-body {
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--l-ink-2);
+  max-width: 62ch;
+}
+.landing .l-small {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--l-ink-3);
+}
+/* Label de section : petites capitales espacées, version plus sobre. */
 .landing .l-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
+  line-height: 1;
 }
-/* Capture produit réelle : coins arrondis et ombre très douce. */
-.landing .l-shot {
-  border-radius: 10px;
-  border: 1px solid var(--l-line);
-  box-shadow: 0 1px 2px oklch(0.19 0.009 255.6 / 0.04), 0 12px 32px oklch(0.19 0.009 255.6 / 0.08);
+.landing .l-num {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
 }
+
+/* ---- Rythme vertical : sections deux fois plus espacées qu'avant (py-20/28 → l-section). ---- */
+.landing .l-section {
+  padding-block: clamp(6rem, 3rem + 9vw, 13rem); /* 96 → 208 px */
+}
+
+/* ---- Cadre de capture produit : rayons imbriqués. ---- */
+.landing .l-frame {
+  border-radius: var(--l-r-outer);
+  padding: var(--l-pad-frame);
+  background: var(--l-raised);
+  box-shadow: inset 0 0 0 1px var(--l-line);
+}
+.landing .l-frame > img,
+.landing .l-frame > .l-frame-inner {
+  display: block;
+  border-radius: var(--l-r-inner);
+  box-shadow: 0 0 0 1px var(--l-line), 0 18px 40px -18px oklch(0.19 0.009 255.6 / 0.22);
+  background: white;
+}
+
+/* Bande d'appel final : dégradé interpolé en OKLCH (pas de gris au milieu). */
+.landing .l-cta-band {
+  background: linear-gradient(135deg in oklch, var(--l-brand), var(--l-brand-deep));
+}
+
+/* Code, empreintes : police mono du système (aucun téléchargement). */
 .landing .l-mono {
-  font-family: var(--font-plex-mono), ui-monospace, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
 
@@ -184,6 +268,23 @@
 .landing .l-faq .l-faq-icon { transition: transform 260ms var(--l-ease); }
 .landing .l-faq[open] .l-faq-icon { transform: rotate(45deg); }
 
+/* Onglets glissants : l'indicateur se déplace sous l'onglet actif, les panneaux se superposent
+   dans la même cellule de grille pour que la hauteur ne saute pas. */
+.landing .l-tabs-indicator {
+  transition: transform 320ms var(--l-ease), width 320ms var(--l-ease);
+}
+.landing .l-tab-panels {
+  display: grid;
+}
+.landing .l-tab-panels > * {
+  grid-area: 1 / 1;
+  transition: opacity 260ms var(--l-ease);
+}
+.landing .l-tab-panels > [aria-hidden="true"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* Toast : glisse depuis le bas, se pose. */
 .landing .l-toast {
   animation: l-toast-in 260ms var(--l-ease) both;
@@ -207,6 +308,8 @@
   .landing .l-toast { animation: none; }
   .landing .l-check path { animation: none; stroke-dashoffset: 0; }
   .landing .l-faq::details-content,
-  .landing .l-faq .l-faq-icon { transition: none; }
+  .landing .l-faq .l-faq-icon,
+  .landing .l-tabs-indicator,
+  .landing .l-tab-panels > * { transition: none; }
   .landing *, .landing *::before, .landing *::after { scroll-behavior: auto !important; }
 }

@@ -35,12 +35,17 @@ export function Label({ children, className = "", muted = false }: { children: R
     return <p className={`l-label ${muted ? "text-[var(--l-ink-3)]" : "text-[var(--l-brand)]"} ${className}`}>{children}</p>
 }
 
-// Titre de la charte : Newsreader 400, mot clé en 500 italique (et en bleu si accent).
-export function Title({ light, strong, accent = false, as: Tag = "h2", className = "" }: { light: string; strong: string; accent?: boolean; as?: "h1" | "h2"; className?: string }) {
+// Titre de la charte : Schibsted Grotesk, grand et serré, un seul mot clé en gras par titre
+// (en bleu si accent). Tailles fixées par l'échelle de globals.css, pas par page.
+const TITLE_SIZE = { hero: "l-h1", page: "l-h1-page", section: "l-h2" } as const
+
+export function Title({ light, strong, accent = false, as: Tag = "h2", size = "section", className = "" }: {
+    light: string; strong: string; accent?: boolean; as?: "h1" | "h2"; size?: keyof typeof TITLE_SIZE; className?: string
+}) {
     return (
-        <Tag className={`l-display font-normal text-balance text-[var(--l-ink-1)] ${className}`}>
+        <Tag className={`l-display ${TITLE_SIZE[size]} text-[var(--l-ink-1)] ${className}`}>
             {light}{" "}
-            <span className={`font-medium italic ${accent ? "text-[var(--l-brand)]" : ""}`}>{strong}</span>
+            <em className={accent ? "text-[var(--l-brand)]" : ""}>{strong}</em>
         </Tag>
     )
 }
@@ -73,12 +78,12 @@ export function MarketingHeader() {
     return (
         <>
             <SkipLink />
-            <header className="sticky top-0 z-50 border-b border-[var(--l-line)] bg-white/90 backdrop-blur-sm px-6 md:px-8">
-                <div className={`${CONTAINER} h-16 flex items-center justify-between gap-6`}>
+            <header className="sticky top-0 z-50 border-b border-[var(--l-line)] bg-white/85 backdrop-blur-md px-6 md:px-8">
+                <div className={`${CONTAINER} h-[var(--l-header-h)] flex items-center justify-between gap-6`}>
                     <Link href="/" className={`inline-flex items-center min-h-11 rounded-[6px] ${focusRing}`}>
                         <Image src="/logo-Tiqia-noir.png" alt={`${BRAND_NAME}, accueil`} width={77} height={32} className="h-7 w-auto" priority />
                     </Link>
-                    <nav aria-label="Navigation principale" className="hidden md:flex items-center gap-8 text-[14px]">
+                    <nav aria-label="Navigation principale" className="hidden md:flex items-center gap-9 text-[15px]">
                         {NAV.map((a) => (
                             <Link
                                 key={a.href}
@@ -128,17 +133,16 @@ export function MarketingHeader() {
     )
 }
 
+// Appel final : la seule bande colorée du site, dégradé interpolé en OKLCH.
 export function CtaBand() {
     return (
-        <section className="px-6 md:px-8 pb-20 lg:pb-28">
-            <div className="max-w-[1160px] mx-auto rounded-[18px] bg-[var(--l-brand)] px-8 py-12 md:px-14 md:py-14 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-                <div>
-                    <h2 className="l-display text-[30px] lg:text-[38px] leading-[1.15] font-normal text-white">
-                        Essayez Tiqia 14 jours, <span className="font-medium italic">gratuitement.</span>
-                    </h2>
-                    <p className="mt-3 text-[16px] text-white/80">Sur vos propres tickets, sans engagement.</p>
-                </div>
-                <MailtoLink href={TRIAL_MAILTO} className={`${btnBase} shrink-0 self-start lg:self-auto h-12 px-7 text-[15px] bg-white text-[var(--l-brand)] hover:bg-[var(--l-tint)] focus-visible:ring-white focus-visible:ring-offset-[var(--l-brand)]`}>
+        <section className="px-6 md:px-8 pb-24 lg:pb-40">
+            <div className={`${CONTAINER} l-cta-band rounded-[28px] px-8 py-16 md:px-16 md:py-24`}>
+                <h2 className="l-display l-h2 max-w-[16ch] text-white">
+                    Essayez Tiqia 14 jours, <em>gratuitement.</em>
+                </h2>
+                <p className="mt-6 text-[18px] leading-[1.6] text-white/75">Sur vos propres tickets, sans engagement.</p>
+                <MailtoLink href={TRIAL_MAILTO} className={`${btnBase} mt-10 h-13 px-8 text-[16px] bg-white text-[var(--l-brand)] hover:bg-[var(--l-tint)] focus-visible:ring-white focus-visible:ring-offset-[var(--l-brand)]`}>
                     Démarrer l&apos;essai gratuit
                 </MailtoLink>
             </div>
@@ -148,8 +152,8 @@ export function CtaBand() {
 
 export function MarketingFooter() {
     return (
-        <footer className="mt-auto border-t border-[var(--l-line)] px-6 md:px-8 py-10">
-            <div className={`${CONTAINER} flex flex-col md:flex-row md:items-center justify-between gap-6 text-[13px] text-[var(--l-ink-3)]`}>
+        <footer className="mt-auto border-t border-[var(--l-line)] px-6 md:px-8 py-12">
+            <div className={`${CONTAINER} flex flex-col md:flex-row md:items-center justify-between gap-6 text-[14px] text-[var(--l-ink-3)]`}>
                 <div className="flex items-center gap-4">
                     <Image src="/logo-Tiqia-noir.png" alt={BRAND_NAME} width={58} height={24} className="h-5 w-auto" />
                     <span>Logiciel pour le support informatique</span>
