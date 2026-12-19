@@ -92,7 +92,7 @@ export function MarketingHeader() {
                     className="l-backdrop md:hidden fixed inset-0 z-40 bg-[oklch(0.19_0.009_255.6/0.28)]"
                 />
             )}
-            <header className="sticky top-0 z-50 border-b border-[var(--l-line)] bg-white/85 backdrop-blur-md px-6 md:px-8">
+            <header data-open={open ? "" : undefined} className="l-header sticky top-0 z-50 px-6 md:px-8">
                 <div className={`${CONTAINER} h-[var(--l-header-h)] flex items-center justify-between gap-6`}>
                     <Link href="/" className={`inline-flex items-center min-h-11 rounded-[6px] ${focusRing}`}>
                         <Image src="/logo-Tiqia-noir.png" alt={`${BRAND_NAME}, accueil`} width={77} height={32} className="h-7 w-auto" priority />
@@ -128,7 +128,7 @@ export function MarketingHeader() {
                     </div>
                 </div>
                 {open && (
-                    <nav id="menu-mobile" aria-label="Navigation principale" className="l-menu md:hidden -mx-6 border-t border-[var(--l-line)] bg-white px-6 py-2 flex flex-col text-[16px]">
+                    <nav id="menu-mobile" aria-label="Navigation principale" className="l-menu md:hidden -mx-6 px-6 py-2 flex flex-col text-[16px]">
                         {NAV.map((a) => (
                             <Link
                                 key={a.href}
